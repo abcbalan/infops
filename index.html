@@ -1,5 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
-<!-- 20261126 v96v3 - Try fix server card selection issue -->
+<!-- 20261126 v96v4 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2095,14 +2095,98 @@ function makeDraggable(element, serverObj) {
   };
 }
 
-	function drawSvgConnectors(visibleServers) {
-      const svg = document.getElementById('svgConnectors');
-      if (!svg) return;
-      svg.innerHTML = '';
-      const showLines = document.getElementById('filterShowDepLines')?.checked ?? true;
-      if (!showLines) return;
-      // ... rest of existing drawSvgConnectors code
-    }
+function drawSvgConnectors(visibleServers) {
+  const svg = document.getElementById('svgConnectors');
+  const container = document.getElementById('nodesContainer');
+  if (!svg || !container) return;
+
+  svg.innerHTML = '';
+  const showLines = document.getElementById('filterShowDepLines')?.checked ?? true;
+  if (!showLines || !Array.isArray(visibleServers) || visibleServers.length === 0) return;
+
+  const density = document.getElementById('canvasDensity')?.value || 'normal';
+  const cardWidth = density === 'compact' ? 192 : (density === 'spacious' ? 256 : 224);
+  const cardHeight = density === 'compact' ? 68 : (density === 'spacious' ? 84 : 76);
+
+  // Add arrowhead marker definition
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+  marker.setAttribute('id', 'topoArrow');
+  marker.setAttribute('markerWidth', '8');
+  marker.setAttribute('markerHeight', '8');
+  marker.setAttribute('refX', '7');
+  marker.setAttribute('refY', '4');
+  marker.setAttribute('orient', 'auto');
+
+  const arrowPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  arrowPoly.setAttribute('points', '0 0, 8 4, 0 8');
+  arrowPoly.setAttribute('fill', '#06b6d4');
+  marker.appendChild(arrowPoly);
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
+  // Map visible servers by lowercase name for fast lookup
+  const visibleMap = new Map();
+  visibleServers.forEach(s => {
+    if (s && s.serverName) visibleMap.set(s.serverName.trim().toLowerCase(), s);
+  });
+
+  // Resize SVG to fit all visible cards
+  let maxX = 3500;
+  let maxY = 2500;
+  visibleServers.forEach(s => {
+    maxX = Math.max(maxX, (s.x || 0) + cardWidth + 120);
+    maxY = Math.max(maxY, (s.y || 0) + cardHeight + 120);
+  });
+  svg.style.width = `${maxX}px`;
+  svg.style.height = `${maxY}px`;
+  container.style.width = `${maxX}px`;
+  container.style.height = `${maxY}px`;
+
+  // Draw dependency lines from upstream dependency -> dependent server
+  visibleServers.forEach(child => {
+    const deps = parseDepList(child.dependencies);
+    if (deps.length === 0) return;
+
+    const cLeft = child.x || 0;
+    const cTop = child.y || 0;
+    const cRight = cLeft + cardWidth;
+    const cCenterY = cTop + cardHeight / 2;
+
+    deps.forEach(depName => {
+      const parent = visibleMap.get(depName.trim().toLowerCase());
+      if (!parent) return;
+
+      const pLeft = parent.x || 0;
+      const pTop = parent.y || 0;
+      const pRight = pLeft + cardWidth;
+      const pCenterY = pTop + cardHeight / 2;
+
+      // Connect from right edge of parent to left edge of child when parent is to the left,
+      // otherwise from left edge of parent to right edge of child
+      const goRight = pRight <= cLeft + 20;
+      const x1 = goRight ? pRight : pLeft;
+      const y1 = pCenterY;
+      const x2 = goRight ? cLeft - 4 : cRight + 4;
+      const y2 = cCenterY;
+
+      const dx = Math.abs(x2 - x1);
+      const curveOffset = Math.max(40, Math.min(140, dx * 0.45));
+      const cp1x = goRight ? x1 + curveOffset : x1 - curveOffset;
+      const cp2x = goRight ? x2 - curveOffset : x2 + curveOffset;
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${cp1x} ${y1}, ${cp2x} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('stroke', '#06b6d4');
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('opacity', '0.85');
+      path.setAttribute('marker-end', 'url(#topoArrow)');
+
+      svg.appendChild(path);
+    });
+  });
+}
 
     function computeServerTier(srv, visibleMap, visited = new Set()) {
       const explicit = srv.visioTier || 'Auto';
@@ -2548,8 +2632,12 @@ async function buildCardCanvases() {
     ctx.font = `600 ${ipSize}px monospace`;
     if (ipText) ctx.fillText(ipText, padX, bottomBaselineY, ipMaxWidth);
 
-    const rawName = (card.getAttribute('data-tree-server') || card.querySelector('[title]')?.getAttribute('title') || lines[0] || 'server')
-      .replace(/[^a-zA-Z0-9_-]+/g, '-');
+    const rawName = (
+      card.getAttribute('data-tree-server') ||
+      card.querySelector('[title]')?.getAttribute('title') ||
+      serverTitle ||
+      'server'
+    ).replace(/[^a-zA-Z0-9_-]+/g, '-');
 
     return { canvas, name: rawName };
   });
