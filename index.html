@@ -1,5 +1,5 @@
 <!-- 20261126 v93 - Works added unselect all in topology -->
-<!-- 20261201 v94 - Try subnet filter in Topology -->
+<!-- 20261201 v94v2 - Try subnet filter in Topology -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1627,7 +1627,9 @@ function getOptionsForFilter(filterKey) {
   if (field === 'wave') return getAllWaveOptions();
   if (field === 'system') return [...new Set(servers.map(s => s.system).filter(Boolean))].sort();
   if (field === 'dept') return [...new Set(servers.map(s => s.dept).filter(Boolean))].sort();
-  if (field === 'subnet') return [...new Set(servers.map(s => s.subnet).filter(Boolean))].sort();
+  if (field === 'subnet') {
+    return [...new Set(servers.map(s => s.subnet || calculateSubnet(s.ip)).filter(Boolean))].sort();
+  }
   if (field === 'job') {
     const jobSet = new Set(['Unassigned']);
     (veeamJobs || []).forEach(j => {
