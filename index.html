@@ -1,5 +1,5 @@
 <!-- 20261126 v94 - Works subnet filter in Topology -->
-<!-- 20261126 v95 - Try maximum of the Topology view -->
+<!-- 20261126 v95v2 - Try maximum of the Topology view -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1990,53 +1990,52 @@ function alignTopLeft() {
       renderTopologyCanvas();
     }
 
-    function renderTopologyCanvas() {
-      updateDropdownLabels();
-      updateGlobalCounters();
-      const density = document.getElementById('canvasDensity')?.value || 'normal';
-      const filtered = getFilteredServers();
-      document.getElementById('nodeCountBadge').innerText = `${filtered.length} VMs`;
+function renderTopologyCanvas() {
+  updateDropdownLabels();
+  updateGlobalCounters();
+  const filtered = getFilteredServers();
+  document.getElementById('nodeCountBadge').innerText = `${filtered.length} VMs`;
 
-      if (currentTopoMode === 'list') { renderTopologyListView(filtered); return; }
-      if (currentTopoMode === 'tree') { renderVisioTreeView(filtered); return; }
+  if (currentTopoMode === 'list') { renderTopologyListView(filtered); return; }
+  if (currentTopoMode === 'tree') { renderVisioTreeView(filtered); return; }
 
-      const colWidth = density === 'compact' ? 240 : (density === 'spacious' ? 340 : 280);
-      const rowHeight = density === 'compact' ? 120 : (density === 'spacious' ? 180 : 145);
-      const colsCount = density === 'compact' ? 6 : (density === 'spacious' ? 4 : 5);
+  const { slotWidth, rowHeight, colsCount, cardWidthClass } = getTopologyGridMetrics();
+  const container = document.getElementById('nodesContainer');
+  if (!container) return;
+  container.innerHTML = '';
 
-      const container = document.getElementById('nodesContainer');
-      if (!container) return;
-      container.innerHTML = '';
-
-      filtered.forEach((s, idx) => {
-        if (s.x === undefined) s.x = 20 + (idx % colsCount) * colWidth;
-        if (s.y === undefined) s.y = 20 + Math.floor(idx / colsCount) * rowHeight;
-
-const isSel = selectedServerNames.has(s.serverName);
-const safeName = s.serverName.replace(/'/g, "\\'");
-const el = document.createElement('div');
-el.className = `node-card absolute bg-slate-800 border ${isSel ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-slate-700'} rounded-lg p-2 w-56 shadow-lg flex flex-col gap-1 hover:border-cyan-500 transition cursor-pointer`;
-el.style.left = `${s.x}px`;
-el.style.top = `${s.y}px`;
-el.onclick = (e) => { if (e.target.tagName !== 'INPUT') editServer(s.serverName); };
-
-el.innerHTML = `
-  <div class="flex items-center justify-between gap-2">
-    <span class="font-bold text-cyan-400 text-xs truncate hover:underline" title="${s.serverName}">${s.serverName}</span>
-    <input type="checkbox" ${isSel ? 'checked' : ''} onclick="event.stopPropagation(); toggleServerSelection('${safeName}', this); renderTopologyCanvas();" class="rounded text-amber-500 cursor-pointer shrink-0" title="Select card for PNG export">
-  </div>
-  <div class="text-[10px] text-cyan-200 font-medium truncate">${s.system || 'General'}</div>
-  <div class="flex justify-between items-center text-[10px] text-slate-300 font-mono pt-1 border-t border-slate-700/80">
-    <span class="text-cyan-300 truncate">${s.ip || 'No IP'}</span>
-    <span class="text-amber-400 font-sans font-semibold truncate max-w-[90px]">${s.dept || 'Unassigned'}</span>
-  </div>
-`;
-        makeDraggable(el, s);
-        container.appendChild(el);
-      });
-
-      drawSvgConnectors(filtered);
+  filtered.forEach((s, idx) => {
+    if (s.x === undefined || s.y === undefined || s._autoPos !== false) {
+      s.x = 16 + (idx % colsCount) * slotWidth;
+      s.y = 16 + Math.floor(idx / colsCount) * rowHeight;
+      if (s._autoPos === undefined) s._autoPos = true;
     }
+
+    const isSel = selectedServerNames.has(s.serverName);
+    const safeName = s.serverName.replace(/'/g, "\\'");
+    const el = document.createElement('div');
+    el.className = `node-card absolute bg-slate-800 border ${isSel ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-slate-700'} rounded-lg p-2 ${cardWidthClass} shadow-lg flex flex-col gap-1 hover:border-cyan-500 transition cursor-pointer`;
+    el.style.left = `${s.x}px`;
+    el.style.top = `${s.y}px`;
+    el.onclick = (e) => { if (e.target.tagName !== 'INPUT') editServer(s.serverName); };
+
+    el.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-cyan-400 text-xs truncate hover:underline" title="${s.serverName}">${s.serverName}</span>
+        <input type="checkbox" ${isSel ? 'checked' : ''} onclick="event.stopPropagation(); toggleServerSelection('${safeName}', this); renderTopologyCanvas();" class="rounded text-amber-500 cursor-pointer shrink-0" title="Select card for PNG export">
+      </div>
+      <div class="text-[10px] text-cyan-200 font-medium truncate">${s.system || 'General'}</div>
+      <div class="flex justify-between items-center text-[10px] text-slate-300 font-mono pt-1 border-t border-slate-700/80">
+        <span class="text-cyan-300 truncate">${s.ip || 'No IP'}</span>
+        <span class="text-amber-400 font-sans font-semibold truncate max-w-[90px]">${s.dept || 'Unassigned'}</span>
+      </div>
+    `;
+    makeDraggable(el, s);
+    container.appendChild(el);
+  });
+
+  drawSvgConnectors(filtered);
+}
 
     function makeDraggable(element, serverObj) {
       let posX = 0, posY = 0, mouseX = 0, mouseY = 0;
@@ -3707,6 +3706,29 @@ function exportTabToCSV(tabName) {
       }
     });
 
+// Paste the resize listener right here:
+    let topoResizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(topoResizeTimer);
+      topoResizeTimer = setTimeout(() => {
+        const topoSection = document.getElementById('tabContent-canvas');
+        if (!topoSection || topoSection.classList.contains('hidden')) return;
+        if (currentTopoMode === 'visual') {
+          const { slotWidth, rowHeight, colsCount } = getTopologyGridMetrics();
+          const filtered = getFilteredServers();
+          filtered.forEach((s, idx) => {
+            if (s._autoPos !== false) {
+              s.x = 16 + (idx % colsCount) * slotWidth;
+              s.y = 16 + Math.floor(idx / colsCount) * rowHeight;
+            }
+          });
+          renderTopologyCanvas();
+        } else if (currentTopoMode === 'tree') {
+          drawTreeConnectors(getFilteredServers());
+        }
+      }, 120);
+    });
+	  
     document.addEventListener('DOMContentLoaded', () => {
       applySettings();
       updateDropdownLabels();
