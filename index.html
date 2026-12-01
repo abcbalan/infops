@@ -1,5 +1,5 @@
 <!-- 20261126 v94 - Works subnet filter in Topology -->
-<!-- 20261126 v95v2 - Try maximum of the Topology view -->
+<!-- 20261126 v95v3 - Try maximum of the Topology view -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2037,25 +2037,30 @@ function renderTopologyCanvas() {
   drawSvgConnectors(filtered);
 }
 
-    function makeDraggable(element, serverObj) {
-      let posX = 0, posY = 0, mouseX = 0, mouseY = 0;
-      element.onmousedown = function(e) {
-        if (e.target.tagName === 'INPUT') return;
-        e.preventDefault();
-        mouseX = e.clientX; mouseY = e.clientY;
-        document.onmouseup = function() { document.onmouseup = null; document.onmousemove = null; localStorage.setItem('infops_servers', JSON.stringify(servers)); };
-        document.onmousemove = function(ev) {
-          ev.preventDefault();
-          posX = mouseX - ev.clientX; posY = mouseY - ev.clientY;
-          mouseX = ev.clientX; mouseY = ev.clientY;
-          serverObj.x = Math.max(5, element.offsetLeft - posX);
-          serverObj.y = Math.max(5, element.offsetTop - posY);
-          element.style.left = serverObj.x + "px";
-          element.style.top = serverObj.y + "px";
-          renderTopologyCanvas();
-        };
-      };
-    }
+function makeDraggable(element, serverObj) {
+  let posX = 0, posY = 0, mouseX = 0, mouseY = 0;
+  element.onmousedown = function(e) {
+    if (e.target.tagName === 'INPUT') return;
+    e.preventDefault();
+    mouseX = e.clientX; mouseY = e.clientY;
+    document.onmouseup = function() {
+      document.onmouseup = null;
+      document.onmousemove = null;
+      serverObj._autoPos = false;
+      localStorage.setItem('infops_servers', JSON.stringify(servers));
+    };
+    document.onmousemove = function(ev) {
+      ev.preventDefault();
+      posX = mouseX - ev.clientX; posY = mouseY - ev.clientY;
+      mouseX = ev.clientX; mouseY = ev.clientY;
+      serverObj.x = Math.max(5, element.offsetLeft - posX);
+      serverObj.y = Math.max(5, element.offsetTop - posY);
+      element.style.left = serverObj.x + "px";
+      element.style.top = serverObj.y + "px";
+      renderTopologyCanvas();
+    };
+  };
+}
 
 	function drawSvgConnectors(visibleServers) {
       const svg = document.getElementById('svgConnectors');
