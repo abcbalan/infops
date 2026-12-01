@@ -1,4 +1,5 @@
 <!-- 20261126 v94 - Works subnet filter in Topology -->
+<!-- 20261126 v95 - Try maximum of the Topology view -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1954,20 +1955,31 @@ function toggleServerSelection(name, chk) {
       }
     }
 
-function alignTopLeft() {
-      const density = document.getElementById('canvasDensity')?.value || 'normal';
-      const filtered = getFilteredServers();
-      const colWidth = density === 'compact' ? 232 : (density === 'spacious' ? 268 : 244);
-      const rowHeight = density === 'compact' ? 88 : (density === 'spacious' ? 116 : 98);
-      const colsCount = density === 'compact' ? 7 : (density === 'spacious' ? 5 : 6);
+function getTopologyGridMetrics() {
+  const density = document.getElementById('canvasDensity')?.value || 'normal';
+  const canvasArea = document.getElementById('canvasArea');
+  const usableWidth = Math.max(240, (canvasArea?.clientWidth || window.innerWidth) - 32);
 
-      filtered.forEach((s, idx) => {
-        s.x = 16 + (idx % colsCount) * colWidth;
-        s.y = 16 + Math.floor(idx / colsCount) * rowHeight;
-      });
-      localStorage.setItem('infops_servers', JSON.stringify(servers));
-      renderTopologyCanvas();
-    }
+  const slotWidth = density === 'compact' ? 212 : (density === 'spacious' ? 280 : 244);
+  const rowHeight = density === 'compact' ? 92 : (density === 'spacious' ? 124 : 104);
+  const cardWidthClass = density === 'compact' ? 'w-48' : (density === 'spacious' ? 'w-64' : 'w-56');
+  const colsCount = Math.max(1, Math.floor(usableWidth / slotWidth));
+
+  return { slotWidth, rowHeight, colsCount, cardWidthClass };
+}
+
+function alignTopLeft() {
+  const filtered = getFilteredServers();
+  const { slotWidth, rowHeight, colsCount } = getTopologyGridMetrics();
+
+  filtered.forEach((s, idx) => {
+    s.x = 16 + (idx % colsCount) * slotWidth;
+    s.y = 16 + Math.floor(idx / colsCount) * rowHeight;
+    s._autoPos = true;
+  });
+  localStorage.setItem('infops_servers', JSON.stringify(servers));
+  renderTopologyCanvas();
+}
 
     function clusterTopologyCards() {
       servers.forEach((s, idx) => {
