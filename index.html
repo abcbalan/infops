@@ -1,4 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
+<!-- 20261126 v96 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -126,6 +127,9 @@
           <button onclick="clearServerSelection()" title="Unselect all selected servers" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-amber-300 border border-slate-600 rounded-lg text-xs font-semibold transition cursor-pointer">
             <i class="fas fa-times-circle mr-1"></i> Unselect All
           </button>
+		  <button onclick="selectSameSystemServers()" title="Select all servers with the same System as the selected card" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-cyan-300 border border-slate-600 rounded-lg text-xs font-semibold transition cursor-pointer">
+  			<i class="fas fa-layer-group mr-1"></i> Select System
+		  </button>	
           <!-- Universal Column Picker for Line List -->
           <div class="relative">
             <button onclick="toggleColPickerDropdown('topoList', event)" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-cyan-300 rounded-lg text-xs font-semibold transition cursor-pointer" title="Add / Remove / Reorder Columns">
@@ -1842,27 +1846,56 @@ function clearServerSelection() {
   notifyUser("Cleared all selected servers");
 }
 
-function toggleServerSelection(name, chk) {
+function toggleServerSelection(name, chk, event = null) {
+  const shiftPressed = !!(event && event.shiftKey);
+
   if (chk.checked) {
     selectedServerNames.add(name);
-    const clickedSrv = servers.find(s => s.serverName.toLowerCase() === name.toLowerCase());
-    const sysName = (clickedSrv?.system || '').trim().toLowerCase();
 
-    // Auto-tick servers sharing the same non-generic system
-    if (sysName && sysName !== 'general' && sysName !== 'unassigned') {
-      servers.forEach(s => {
-        if ((s.system || '').trim().toLowerCase() === sysName) {
-          selectedServerNames.add(s.serverName);
-        }
-      });
+    if (shiftPressed) {
+      const clickedSrv = servers.find(s => s.serverName.toLowerCase() === name.toLowerCase());
+      const sysName = (clickedSrv?.system || '').trim().toLowerCase();
+
+      if (sysName && sysName !== 'general' && sysName !== 'unassigned') {
+        servers.forEach(s => {
+          if ((s.system || '').trim().toLowerCase() === sysName) {
+            selectedServerNames.add(s.serverName);
+          }
+        });
+      }
     }
   } else {
     selectedServerNames.delete(name);
   }
+
   triggerActiveTabRender();
   updateGlobalCounters();
 }
 
+function selectSameSystemServers() {
+  if (selectedServerNames.size === 0) {
+    return notifyUser("Select a server card first to match its System", true);
+  }
+  const firstSelectedName = Array.from(selectedServerNames)[0];
+  const baseSrv = servers.find(s => s.serverName === firstSelectedName);
+  const sysName = (baseSrv?.system || '').trim().toLowerCase();
+
+  if (!sysName || sysName === 'general' || sysName === 'unassigned') {
+    return notifyUser("Selected server has no specific System group", true);
+  }
+
+  let added = 0;
+  servers.forEach(s => {
+    if ((s.system || '').trim().toLowerCase() === sysName) {
+      if (!selectedServerNames.has(s.serverName)) added++;
+      selectedServerNames.add(s.serverName);
+    }
+  });
+
+  triggerActiveTabRender();
+  updateGlobalCounters();
+  notifyUser(`Selected ${added} more server(s) in "${baseSrv.system}"`);
+}	  
     function deleteSelectedServers() {
       if (selectedServerNames.size === 0) return notifyUser("Select at least one server first", true);
       if (confirm(`Delete ${selectedServerNames.size} selected server(s)?`)) {
@@ -2021,7 +2054,7 @@ function renderTopologyCanvas() {
     el.innerHTML = `
       <div class="flex items-center justify-between gap-2">
         <span class="font-bold text-cyan-400 text-xs truncate hover:underline" title="${s.serverName}">${s.serverName}</span>
-        <input type="checkbox" ${isSel ? 'checked' : ''} onclick="event.stopPropagation(); toggleServerSelection('${safeName}', this); renderTopologyCanvas();" class="rounded text-amber-500 cursor-pointer shrink-0" title="Select card for PNG export">
+        <input type="checkbox" ${isSel ? 'checked' : ''} onclick="event.stopPropagation(); toggleServerSelection('${safeName}', this, event); renderTopologyCanvas();" class="rounded text-amber-500 cursor-pointer shrink-0" title="Click for single card, Shift+Click for same system">
       </div>
       <div class="text-[10px] text-cyan-200 font-medium truncate">${s.system || 'General'}</div>
       <div class="flex justify-between items-center text-[10px] text-slate-300 font-mono pt-1 border-t border-slate-700/80">
@@ -2157,7 +2190,7 @@ function renderTreeNodeCard(s, borderClass) {
          class="node-card bg-slate-800 border-2 ${isSel ? 'border-amber-400 ring-2 ring-amber-400/50' : borderClass} rounded-2xl p-4 w-72 shadow-xl flex flex-col gap-2 hover:border-white transition relative cursor-pointer" onclick="editServer('${safeName}')">
       <div class="flex justify-between items-center gap-2">
         <span class="font-bold text-cyan-300 text-xs truncate" title="${s.serverName}">${s.serverName}</span>
-        <input type="checkbox" ${isSel ? 'checked' : ''} onclick="event.stopPropagation(); toggleServerSelection('${safeName}', this); renderVisioTreeView(getFilteredServers());" class="rounded text-amber-500 cursor-pointer shrink-0" title="Select card for PNG export">
+        <input type="checkbox" ${isSel ? 'checked' : ''} onclick="event.stopPropagation(); toggleServerSelection('${safeName}', this, event); renderVisioTreeView(getFilteredServers());" class="rounded text-amber-500 cursor-pointer shrink-0" title="Click for single card, Shift+Click for same system">
       </div>
       <div class="text-xs text-slate-300 font-medium truncate">${s.system || 'General'}</div>
       <div class="pt-2 border-t border-slate-700/80 flex justify-between items-center text-xs font-mono">
