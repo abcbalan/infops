@@ -1,5 +1,5 @@
 <!-- 20261126 v93 - Works added unselect all in topology -->
-<!-- 20261201 v94v2 - Try subnet filter in Topology -->
+<!-- 20261201 v94v3 - Try subnet filter in Topology -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2206,13 +2206,39 @@ function renderTreeNodeCard(s, borderClass) {
     }
 
 function drawTreeConnectors(visibleServers) {
-      const svg = document.getElementById('svgTreeConnectors');
-      const container = document.getElementById('canvasTreeView');
-      if (!svg || !container || container.classList.contains('hidden')) return;
-      Array.from(svg.querySelectorAll('path')).forEach(p => p.remove());
-      const showLines = document.getElementById('filterShowDepLines')?.checked ?? true;
-      if (!showLines) return;
-      // ... rest of existing drawTreeConnectors code
+  const svg = document.getElementById('svgTreeConnectors');
+  const container = document.getElementById('canvasTreeView');
+  if (!svg || !container || container.classList.contains('hidden')) return;
+  Array.from(svg.querySelectorAll('path')).forEach(p => p.remove());
+  const showLines = document.getElementById('filterShowDepLines')?.checked ?? true;
+  if (!showLines) return;
+
+  const visibleMap = new Map();
+  visibleServers.forEach(s => visibleMap.set(s.serverName.toLowerCase(), s));
+
+  const cardMap = new Map();
+  container.querySelectorAll('[data-tree-server]').forEach(el => {
+    cardMap.set(el.getAttribute('data-tree-server'), el);
+  });
+
+  const containerRect = container.getBoundingClientRect();
+  svg.style.width = `${Math.max(container.scrollWidth, 1200)}px`;
+  svg.style.height = `${Math.max(container.scrollHeight, 900)}px`;
+
+  const getBox = (el) => {
+    const r = el.getBoundingClientRect();
+    const left = r.left - containerRect.left + container.scrollLeft;
+    const top = r.top - containerRect.top + container.scrollTop;
+    return {
+      left,
+      top,
+      right: left + r.width,
+      bottom: top + r.height,
+      cx: left + r.width / 2,
+      cy: top + r.height / 2,
+      w: r.width,
+      h: r.height
+    };
   };
 
   const allBoxes = Array.from(cardMap.values()).map(getBox);
