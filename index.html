@@ -1,5 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
-<!-- 20261126 v96v7 - Try fix server card selection issue -->
+<!-- 20261126 v96v8 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1564,6 +1564,25 @@ function toggleColPickerDropdown(tabName, event) {
       });
     }
 
+	function getActiveTabVisibleServers() {
+      const activeTab = document.querySelector('section:not(.hidden)[id^="tabContent-"]');
+      const tId = activeTab ? activeTab.id.replace('tabContent-', '') : 'canvas';
+
+      if (tId === 'canvas') return getFilteredServers();
+      if (tId === 'inventory') return getFilteredTabServers('inv');
+      if (tId === 'waves') return getFilteredTabServers('waves');
+      if (tId === 'zerto') return getFilteredTabServers('zerto', servers.filter(isValidDRServer));
+      if (tId === 'veeam') return getFilteredTabServers('veeam');
+      return servers;
+    }
+
+    function onGlobalSearch(val) {
+      globalSearchQuery = val.trim().toLowerCase();
+      triggerActiveTabRender();
+      const countEl = document.getElementById('globalSearchCount');
+      if (countEl) countEl.innerText = getActiveTabVisibleServers().length;
+    }
+	  
     function onGlobalSearch(val) {
       globalSearchQuery = val.trim().toLowerCase();
       const matchCount = servers.filter(s => {
@@ -1733,7 +1752,7 @@ function getOptionsForFilter(filterKey) {
       else lbl.innerText = `${set.size} selected`;
     }
 
-    function triggerActiveTabRender() {
+	function triggerActiveTabRender() {
       const activeTab = document.querySelector('section:not(.hidden)[id^="tabContent-"]');
       if (!activeTab) return;
       const tId = activeTab.id.replace('tabContent-', '');
@@ -1742,6 +1761,9 @@ function getOptionsForFilter(filterKey) {
       else if (tId === 'waves') renderCutoverWavesTab();
       else if (tId === 'zerto') renderZertoTable();
       else if (tId === 'veeam') renderVeeamTable();
+
+      const countEl = document.getElementById('globalSearchCount');
+      if (countEl) countEl.innerText = getActiveTabVisibleServers().length;
     }
 
     function updateDropdownLabels() {
@@ -2172,7 +2194,7 @@ function drawSvgConnectors(visibleServers) {
     const cRight = cLeft + cardWidth;
     const cCenterY = cTop + cardHeight / 2;
 
-    deps.forEach(depName => {
+	deps.forEach(depName => {
       const parent = visibleMap.get(depName.trim().toLowerCase());
       if (!parent) return;
 
@@ -2180,11 +2202,12 @@ function drawSvgConnectors(visibleServers) {
       const pTop = parent.y || 0;
       const pRight = pLeft + cardWidth;
       const pCenterY = pTop + cardHeight / 2;
+      const pCx = pLeft + cardWidth / 2;
+      const cCx = cLeft + cardWidth / 2;
 
-      // Connect from right edge of parent to left edge of child when parent is to the left,
-      // otherwise from left edge of parent to right edge of child
-      const goRight = pRight <= cLeft + 20;
-      const x1 = goRight ? pRight : pLeft;
+      // Route from the closer horizontal side so right-side or overlapping dependencies don't cross cards
+      const goRight = pCx < cCx;
+      const x1 = goRight ? pRight + 2 : pLeft - 2;
       const y1 = pCenterY;
       const x2 = goRight ? cLeft - 4 : cRight + 4;
       const y2 = cCenterY;
@@ -2702,9 +2725,21 @@ async function copyTopologyToClipboard() {
     return;
   }
 
-  // If multiple cards are selected, browsers only allow one image at a time in ClipboardItem,
-  // so copy the first card and automatically download each selected card as its own PNG
-  // so you can insert/paste every selected server card individually into PowerPoint / Word.
+  // Copy the first card while user-gesture activation is still fresh
+  let copiedFirst = false;
+  try {
+    const firstBlob = await new Promise((resolve) => built.items[0].canvas.toBlob(resolve, 'image/png'));
+    if (firstBlob) {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': firstBlob })]);
+      copiedFirst = true;
+    }
+  } catch (err) {
+    if (built.items.length === 1) {
+      notifyUser("Clipboard blocked—click Export PNG instead", true);
+      return;
+    }
+  }
+
   if (built.items.length > 1) {
     const dateStamp = new Date().toISOString().slice(0, 10);
     const modeLabel = built.isTree ? 'visio-tree' : 'topology-visual';
@@ -2713,27 +2748,15 @@ async function copyTopologyToClipboard() {
       triggerDownloadCanvas(item.canvas, `infops-${modeLabel}-${item.name}-${dateStamp}.png`);
       await new Promise((r) => setTimeout(r, 140));
     }
-    try {
-      const blob = await new Promise((resolve) => built.items[0].canvas.toBlob(resolve, 'image/png'));
-      if (blob) {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      }
-    } catch (err) {}
-    notifyUser(`Copied 1st card & downloaded ${built.items.length} individual card PNGs to paste separately`);
+    notifyUser(
+      copiedFirst
+        ? `Copied 1st card & downloaded ${built.items.length} individual card PNGs to paste separately`
+        : `Clipboard blocked—downloaded ${built.items.length} individual card PNGs instead`
+    );
     return;
   }
 
-  try {
-    const blob = await new Promise((resolve) => built.items[0].canvas.toBlob(resolve, 'image/png'));
-    if (!blob) {
-      notifyUser("Failed to generate PNG blob for clipboard", true);
-      return;
-    }
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    notifyUser(`Copied ${built.items[0].name} card only (no extra space)`);
-  } catch (err) {
-    notifyUser("Clipboard blocked—click Export PNG instead", true);
-  }
+  notifyUser(`Copied ${built.items[0].name} card only (no extra space)`);
 }
 
     /* ================= MIGRATION TRACKER TAB ================= */
