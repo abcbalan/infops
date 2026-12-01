@@ -1,5 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
-<!-- 20261126 v96v2 - Try fix server card selection issue -->
+<!-- 20261126 v96v3 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1876,9 +1876,10 @@ function selectSameSystemServers() {
   if (selectedServerNames.size === 0) {
     return notifyUser("Select a server card first to match its System", true);
   }
-const selectedArr = Array.from(selectedServerNames);
-const lastSelectedName = selectedArr[selectedArr.length - 1];
-const baseSrv = servers.find(s => s.serverName === lastSelectedName);
+	const selectedArr = Array.from(selectedServerNames);
+	const lastSelectedName = selectedArr[selectedArr.length - 1];
+	const baseSrv = servers.find(s => s.serverName === lastSelectedName);
+	const sysName = (baseSrv?.system || '').trim().toLowerCase();
 
   if (!sysName || sysName === 'general' || sysName === 'unassigned') {
     return notifyUser("Selected server has no specific System group", true);
