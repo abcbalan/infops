@@ -1,5 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
-<!-- 20261126 v96v5 - Try fix server card selection issue -->
+<!-- 20261126 v96v6 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2050,7 +2050,11 @@ function renderTopologyCanvas() {
     el.className = `node-card absolute bg-slate-800 border ${isSel ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-slate-700'} rounded-lg p-2 ${cardWidthClass} shadow-lg flex flex-col gap-1 hover:border-cyan-500 transition cursor-pointer`;
     el.style.left = `${s.x}px`;
     el.style.top = `${s.y}px`;
-    el.onclick = (e) => { if (e.target.tagName !== 'INPUT') editServer(s.serverName); };
+    el.onclick = (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (el._suppressClickUntil && Date.now() < el._suppressClickUntil) return;
+      editServer(s.serverName);
+    };
 
     el.innerHTML = `
       <div class="flex items-center justify-between gap-2">
@@ -2083,7 +2087,8 @@ function makeDraggable(element, serverObj) {
     document.onmouseup = function() {
       document.onmouseup = null;
       document.onmousemove = null;
-      if (moved) {
+	  if (moved) {
+        element._suppressClickUntil = Date.now() + 200;
         serverObj._autoPos = false;
         localStorage.setItem('infops_servers', JSON.stringify(servers));
         renderTopologyCanvas();
