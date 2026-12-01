@@ -1,5 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
-<!-- 20261126 v96v8 - Try fix server card selection issue -->
+<!-- 20261126 v96v9 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1583,16 +1583,6 @@ function toggleColPickerDropdown(tabName, event) {
       if (countEl) countEl.innerText = getActiveTabVisibleServers().length;
     }
 	  
-    function onGlobalSearch(val) {
-      globalSearchQuery = val.trim().toLowerCase();
-      const matchCount = servers.filter(s => {
-        if (!globalSearchQuery) return true;
-        return `${s.serverName} ${s.dept} ${s.system} ${s.domain} ${s.ip} ${s.subnet} ${s.wave} ${s.drStatus} ${s.drSite} ${s.vpg} ${s.veeamJob} ${s.dependencies}`.toLowerCase().includes(globalSearchQuery);
-      }).length;
-      document.getElementById('globalSearchCount').innerText = matchCount;
-      triggerActiveTabRender();
-    }
-
     function toggleMultiSelectDropdown(filterKey, event) {
       event.stopPropagation();
       document.querySelectorAll('[id^="drop-"], [id^="colPickerDrop-"]').forEach(el => {
