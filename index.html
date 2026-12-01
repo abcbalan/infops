@@ -1,5 +1,5 @@
 <!-- 20261126 v95 - Works subnet filter and max in the Topology view -->
-<!-- 20261126 v96v6 - Try fix server card selection issue -->
+<!-- 20261126 v96v7 - Try fix server card selection issue -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3594,9 +3594,15 @@ function exportTabToCSV(tabName) {
         dependencies: cleanDeps
       };
       if (!data.serverName) return notifyUser("Server Name is required", true);
-      if (origName) {
+	  if (origName) {
         const idx = servers.findIndex(x => x.serverName === origName);
-        if (idx !== -1) servers[idx] = Object.assign({}, servers[idx], data);
+        if (idx !== -1) {
+          servers[idx] = Object.assign({}, servers[idx], data);
+          if (origName !== data.serverName && selectedServerNames.has(origName)) {
+            selectedServerNames.delete(origName);
+            selectedServerNames.add(data.serverName);
+          }
+        }
       } else {
         data.wave = 'Unassigned';
         data.cutoverStatus = 'Not Started';
