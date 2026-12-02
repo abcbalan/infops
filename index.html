@@ -1,5 +1,5 @@
 <!-- 20261126 v96 - Works Server card selection -->
-<!-- 20261202 v97v4 trying to add network tab -->
+<!-- 20261202 v97v5 trying to add network tab -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -605,7 +605,6 @@
     <!-- Paste right after </section> of #tabContent-health, inside the main flex container -->
 	<section id="tabContent-network" class="hidden flex-1 flex overflow-hidden">
   <!-- Existing #tabContent-network inner markup stays here -->
-	</section>
       <!-- Network Control Bar -->
       <div class="bg-slate-800/90 border-b border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
         <div class="flex flex-wrap items-center gap-2.5">
@@ -1935,27 +1934,27 @@ function getOptionsForFilter(filterKey) {
       else lbl.innerText = `${set.size} selected`;
     }
 
-	function triggerActiveTabRender() {
-      const activeTab = document.querySelector('section:not(.hidden)[id^="tabContent-"]');
-      if (!activeTab) return;
-      const tId = activeTab.id.replace('tabContent-', '');
-if (tId === 'canvas') {
-  renderCanvas();
-} else if (tId === 'inventory') {
-  renderInventory();
-} else if (tId === 'waves') {
-  renderWaves();
-} else if (tId === 'zerto') {
-  renderZerto();
-} else if (tId === 'veeam') {
-  renderVeeam();
-} else if (tId === 'network') {
-  if (typeof renderNetworkTab === 'function') renderNetworkTab();
-}
+function triggerActiveTabRender() {
+  const activeTab = document.querySelector('section:not(.hidden)[id^="tabContent-"]');
+  if (!activeTab) return;
+  const tId = activeTab.id.replace('tabContent-', '');
+  if (tId === 'canvas') {
+    renderTopologyCanvas();
+  } else if (tId === 'inventory') {
+    renderInventoryTable();
+  } else if (tId === 'waves') {
+    renderCutoverWavesTab();
+  } else if (tId === 'zerto') {
+    renderZertoTable();
+  } else if (tId === 'veeam') {
+    renderVeeamTable();
+  } else if (tId === 'network') {
+    if (typeof renderNetworkTab === 'function') renderNetworkTab();
+  }
 
-      const countEl = document.getElementById('globalSearchCount');
-      if (countEl) countEl.innerText = getActiveTabVisibleServers().length;
-    }
+  const countEl = document.getElementById('globalSearchCount');
+  if (countEl) countEl.innerText = getActiveTabVisibleServers().length;
+}
 
     function updateDropdownLabels() {
       Object.keys(multiFilters).forEach(k => updateMultiSelectLabel(k));
