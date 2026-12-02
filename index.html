@@ -1,5 +1,5 @@
 <!-- 20261126 v96 - Works Server card selection -->
-<!-- 20261202 v97 trying to add network tab -->
+<!-- 20261202 v97v2 trying to add network tab -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1621,6 +1621,9 @@ function toggleColPickerDropdown(tabName, event) {
         version: 81,
         veeamJobs: veeamJobs,
         servers: servers
+		networkSites: networkSites,
+        networkDevices: networkDevices,
+        networkVlans: networkVlans
       };
       const jsonStr = JSON.stringify(payloadObj, null, 2);
       return "INFENC:" + btoa(jsonStr.split('').map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ ENCRYPTION_KEY.charCodeAt(i % ENCRYPTION_KEY.length))).join(''));
@@ -3993,6 +3996,19 @@ function exportTabToCSV(tabName) {
               veeamJobs = parsed.veeamJobs;
               localStorage.setItem('infops_veeam_jobs', JSON.stringify(veeamJobs));
             }
+			if (Array.isArray(parsed.networkSites)) {
+            networkSites = parsed.networkSites;
+            localStorage.setItem('infops_net_sites', JSON.stringify(networkSites));
+          }
+          if (Array.isArray(parsed.networkDevices)) {
+            networkDevices = parsed.networkDevices;
+            localStorage.setItem('infops_net_devices', JSON.stringify(networkDevices));
+          }
+          if (Array.isArray(parsed.networkVlans)) {
+            networkVlans = parsed.networkVlans;
+            localStorage.setItem('infops_net_vlans', JSON.stringify(networkVlans));
+          }
+          populateNetSiteDropdowns();  
           }
           localStorage.setItem('infops_servers', JSON.stringify(servers));
           triggerActiveTabRender();
@@ -4505,6 +4521,7 @@ function exportTabToCSV(tabName) {
       updateDropdownLabels();
       populateVeeamPresetSelect();
       normalizeUnassignedVeeamServers();
+	initNetworkModule();
       renderTopologyCanvas();
       verifyClientIP();
     });
