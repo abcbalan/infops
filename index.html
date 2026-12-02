@@ -1,5 +1,5 @@
 <!-- 20261126 v96 - Works Server card selection -->
-<!-- 20261202 v97v2 trying to add network tab -->
+<!-- 20261202 v97v3 trying to add network tab -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1620,7 +1620,7 @@ function toggleColPickerDropdown(tabName, event) {
       const payloadObj = {
         version: 81,
         veeamJobs: veeamJobs,
-        servers: servers
+        servers: servers,
 		networkSites: networkSites,
         networkDevices: networkDevices,
         networkVlans: networkVlans
