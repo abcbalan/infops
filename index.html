@@ -1,5 +1,5 @@
 <!-- 20261126 v96 - Works Server card selection -->
-<!-- 20261202 v97v3 trying to add network tab -->
+<!-- 20261202 v97v4 trying to add network tab -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -602,7 +602,10 @@
   </div>
 
 <!-- TAB 8: NETWORK TOPOLOGY & DEVICES -->
-    <section id="tabContent-network" class="flex-1 flex flex-col bg-slate-900 hidden overflow-hidden">
+    <!-- Paste right after </section> of #tabContent-health, inside the main flex container -->
+	<section id="tabContent-network" class="hidden flex-1 flex overflow-hidden">
+  <!-- Existing #tabContent-network inner markup stays here -->
+	</section>
       <!-- Network Control Bar -->
       <div class="bg-slate-800/90 border-b border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
         <div class="flex flex-wrap items-center gap-2.5">
@@ -1936,11 +1939,19 @@ function getOptionsForFilter(filterKey) {
       const activeTab = document.querySelector('section:not(.hidden)[id^="tabContent-"]');
       if (!activeTab) return;
       const tId = activeTab.id.replace('tabContent-', '');
-      if (tId === 'canvas') renderTopologyCanvas();
-      else if (tId === 'inventory') renderInventoryTable();
-      else if (tId === 'waves') renderCutoverWavesTab();
-      else if (tId === 'zerto') renderZertoTable();
-      else if (tId === 'veeam') renderVeeamTable();
+if (tId === 'canvas') {
+  renderCanvas();
+} else if (tId === 'inventory') {
+  renderInventory();
+} else if (tId === 'waves') {
+  renderWaves();
+} else if (tId === 'zerto') {
+  renderZerto();
+} else if (tId === 'veeam') {
+  renderVeeam();
+} else if (tId === 'network') {
+  if (typeof renderNetworkTab === 'function') renderNetworkTab();
+}
 
       const countEl = document.getElementById('globalSearchCount');
       if (countEl) countEl.innerText = getActiveTabVisibleServers().length;
@@ -4283,36 +4294,60 @@ function exportTabToCSV(tabName) {
       };
     }
 
-    function drawNetConnectors() {
-      const svg = document.getElementById('netSvgConnectors');
-      if (!svg) return;
-      svg.innerHTML = '';
-      if (!document.getElementById('netShowDepLines')?.checked) return;
+function getActiveDiagramScope() {
+  const netTab = document.getElementById('tabContent-network');
+  if (netTab && !netTab.classList.contains('hidden')) {
+    return netTab;
+  }
+  return document.getElementById('tabContent-canvas') || document;
+}
+	  
+function drawNetConnectors() {
+  const svg = document.getElementById('netSvgConnectors');
+  if (!svg) return;
+  svg.innerHTML = '';
 
-      const visible = getFilteredNetDevices();
-      const map = new Map(visible.map(d => [d.deviceName.toLowerCase(), d]));
-      const cardW = 240, cardH = 92;
+  const visible = getFilteredNetDevices();
+  const cardW = 240, cardH = 92, pad = 240;
 
-      visible.forEach(child => {
-        parseDepList(child.dependencies).forEach(depName => {
-          const parent = map.get(depName.toLowerCase());
-          if (!parent) return;
-          const x1 = (parent.x || 0) + cardW / 2;
-          const y1 = (parent.y || 0) + cardH / 2;
-          const x2 = (child.x || 0) + cardW / 2;
-          const y2 = (child.y || 0) + cardH / 2;
-          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          line.setAttribute('x1', x1);
-          line.setAttribute('y1', y1);
-          line.setAttribute('x2', x2);
-          line.setAttribute('y2', y2);
-          line.setAttribute('stroke', '#06b6d4');
-          line.setAttribute('stroke-width', '2');
-          line.setAttribute('opacity', '0.75');
-          svg.appendChild(line);
-        });
-      });
-    }
+  // Dynamically grow SVG canvas if any visible device is placed near/beyond edges
+  let maxX = 3200;
+  let maxY = 2200;
+  visible.forEach(d => {
+    const right = (d.x || 0) + cardW + pad;
+    const bottom = (d.y || 0) + cardH + pad;
+    if (right > maxX) maxX = right;
+    if (bottom > maxY) maxY = bottom;
+  });
+
+  svg.style.width = `${maxX}px`;
+  svg.style.height = `${maxY}px`;
+  svg.setAttribute('viewBox', `0 0 ${maxX} ${maxY}`);
+
+  if (!document.getElementById('netShowDepLines')?.checked) return;
+
+  const map = new Map(visible.map(d => [d.deviceName.toLowerCase(), d]));
+
+  visible.forEach(child => {
+    parseDepList(child.dependencies).forEach(depName => {
+      const parent = map.get(depName.toLowerCase());
+      if (!parent) return;
+      const x1 = (parent.x || 0) + cardW / 2;
+      const y1 = (parent.y || 0) + cardH / 2;
+      const x2 = (child.x || 0) + cardW / 2;
+      const y2 = (child.y || 0) + cardH / 2;
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      line.setAttribute('stroke', '#06b6d4');
+      line.setAttribute('stroke-width', '2');
+      line.setAttribute('opacity', '0.75');
+      svg.appendChild(line);
+    });
+  });
+}
 
     function autoArrangeNetCards() {
       getFilteredNetDevices().forEach((d, idx) => {
