@@ -1,4 +1,5 @@
 <!-- 20261202 v97 Works added network tab -->
+<!-- 20261211 v98 Trying to fix Network text color and add subnet info -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -606,25 +607,25 @@
       <!-- Network Control Bar -->
       <div class="bg-slate-800/90 border-b border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-            <span class="text-slate-400">Office / Site:</span>
-            <select id="netSiteFilter" onchange="renderNetworkTab()" class="bg-transparent text-cyan-300 font-bold focus:outline-none cursor-pointer"></select>
-            <button onclick="openNetSiteModal()" class="ml-1 text-amber-400 hover:text-amber-300 cursor-pointer" title="Add or Manage Sites"><i class="fas fa-plus-circle"></i></button>
-          </div>
+<div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+  <span class="text-slate-300">Office / Site:</span>
+  <select id="netSiteFilter" onchange="renderNetworkTab()" class="bg-slate-900 text-cyan-300 font-bold focus:outline-none cursor-pointer rounded px-1 py-0.5"></select>
+  <button onclick="openNetSiteModal()" class="ml-1 text-amber-400 hover:text-amber-300 cursor-pointer" title="Add or Manage Sites"><i class="fas fa-plus-circle"></i></button>
+</div>
 
-          <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-            <span class="text-slate-400">Role:</span>
-            <select id="netRoleFilter" onchange="renderNetworkTab()" class="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer">
-              <option value="ALL">All Devices</option>
-              <option value="WAN / SD-WAN">WAN / SD-WAN</option>
-              <option value="Firewall">Firewall</option>
-              <option value="Router">Router</option>
-              <option value="Core Switch">Core Switch</option>
-              <option value="Edge Switch">Edge Switch</option>
-              <option value="Access / Rack Switch">Access / Rack Switch</option>
-              <option value="Wireless / Voice">Wireless / Voice</option>
-            </select>
-          </div>
+<div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+  <span class="text-slate-300">Role:</span>
+  <select id="netRoleFilter" onchange="renderNetworkTab()" class="bg-slate-900 text-slate-100 font-semibold focus:outline-none cursor-pointer rounded px-1 py-0.5">
+    <option value="ALL" class="bg-slate-900 text-white">All Devices</option>
+    <option value="WAN / SD-WAN" class="bg-slate-900 text-white">WAN / SD-WAN</option>
+    <option value="Firewall" class="bg-slate-900 text-white">Firewall</option>
+    <option value="Router" class="bg-slate-900 text-white">Router</option>
+    <option value="Core Switch" class="bg-slate-900 text-white">Core Switch</option>
+    <option value="Edge Switch" class="bg-slate-900 text-white">Edge Switch</option>
+    <option value="Access / Rack Switch" class="bg-slate-900 text-white">Access / Rack Switch</option>
+    <option value="Wireless / Voice" class="bg-slate-900 text-white">Wireless / Voice</option>
+  </select>
+</div>
 
           <label class="flex items-center space-x-1.5 text-xs font-semibold text-slate-300 cursor-pointer bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700">
             <input type="checkbox" id="netShowPorts" onchange="renderNetworkTab()" class="rounded text-cyan-600">
@@ -644,9 +645,6 @@
             <button onclick="setNetViewMode('list')" id="netModeList" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"><i class="fas fa-list mr-1"></i> Device Table</button>
           </div>
 
-          <button onclick="pingAllVisibleNetDevices()" id="btnPingAllNet" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-semibold shadow cursor-pointer">
-            <i class="fas fa-satellite-dish mr-1"></i> Ping Visible
-          </button>
           <button onclick="autoArrangeNetCards()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold cursor-pointer" title="Auto-align cards">
             <i class="fas fa-th"></i>
           </button>
@@ -678,11 +676,12 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead class="bg-slate-900 text-slate-400 uppercase border-b border-slate-700">
               <tr>
-                <th class="p-3">Site</th>
-                <th class="p-3">VLAN ID</th>
-                <th class="p-3">Subnet / Gateway IP</th>
-                <th class="p-3">Purpose / Notes</th>
-                <th class="p-3 text-right">Actions</th>
+<th class="p-3">Site</th>
+<th class="p-3">VLAN ID</th>
+<th class="p-3">Subnet</th>
+<th class="p-3">Gateway IP</th>
+<th class="p-3">Purpose / Notes</th>
+<th class="p-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody id="netVlanTbody" class="divide-y divide-slate-700 text-slate-200"></tbody>
@@ -700,19 +699,18 @@
                 <th class="p-3">Device Name</th>
                 <th class="p-3">Role</th>
                 <th class="p-3">Management / VIP IP</th>
-                <th class="p-3">Ping Status</th>
                 <th class="p-3">VLAN / Subnet</th>
                 <th class="p-3">Upstream Dependencies</th>
                 <th class="p-3">Port / Trunk Info</th>
                 <th class="p-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody id="netDeviceTbody" class="divide-y divide-slate-700 text-slate-200"></tbody>
+			<tbody id="netDeviceTbody" class="divide-y divide-slate-700 text-slate-200"></tbody>
           </table>
         </div>
-   
+      </div>
     </section>
-     </div>
+  </div>
     <!-- ADD / EDIT NETWORK DEVICE MODAL -->
     <div id="netDeviceModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4 pointer-events-auto">
       <div class="bg-slate-800 w-full max-w-xl rounded-2xl p-6 border border-slate-700 shadow-2xl flex flex-col gap-4">
@@ -1630,10 +1628,11 @@ function toggleColPickerDropdown(tabName, event) {
       return "INFENC:" + btoa(jsonStr.split('').map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ ENCRYPTION_KEY.charCodeAt(i % ENCRYPTION_KEY.length))).join(''));
     }
 
-    setInterval(async () => {
-      if (servers.length > 0) {
+setInterval(async () => {
+      if (servers.length > 0 || networkDevices.length > 0) {
         localStorage.setItem('infops_servers', JSON.stringify(servers));
         localStorage.setItem('infops_veeam_jobs', JSON.stringify(veeamJobs));
+        if (typeof saveNetworkState === 'function') saveNetworkState();
         if (cachedFileHandle) {
           try {
             const encrypted = buildDatabasePayloadString();
@@ -4107,7 +4106,7 @@ function exportTabToCSV(tabName) {
     });
 
 /* ================= NETWORK TOPOLOGY & PING MODULE ================= */
-    const PING_HELPER_URL = 'http://127.0.0.1:8787';
+/*    const PING_HELPER_URL = 'http://127.0.0.1:8787'; */
     let currentNetViewMode = 'visual';
 
     const DEFAULT_NET_SITES = [
@@ -4120,28 +4119,28 @@ function exportTabToCSV(tabName) {
     ];
 
     const DEFAULT_NET_DEVICES = [
-      { deviceName: 'FortiGate-HA-CPC', siteCode: 'CPC', role: 'Firewall', ip: '172.27.178.230', subnet: 'VLAN43 WAN/Core', location: 'Wavenet DC', dependencies: '', portInfo: 'VLAN41 HA: 212.11.69.59 | VPN: 172.27.178.226', pingStatus: 'unknown', pingMs: null, x: 420, y: 30 },
-      { deviceName: 'MPLS-SDWAN-Cloud', siteCode: 'CPC', role: 'WAN / SD-WAN', ip: '195.26.32.6', subnet: 'CPC MPLS/SD-WAN', location: 'CPC WAN Core', dependencies: 'FortiGate-HA-CPC', portInfo: 'CO1 LL02217 / CO2 LL06260 / LL27754', pingStatus: 'unknown', pingMs: null, x: 420, y: 165 },
-      { deviceName: 'MOATHOUSE-VSF-Core', siteCode: 'BFL', role: 'Core Switch', ip: '192.168.0.254', subnet: 'VLAN 1 / 10.10.0.254', location: 'BFL Main Comms', dependencies: 'MPLS-SDWAN-Cloud', portInfo: 'Trk10 LACP, Trk2, Trk3, Trk13', pingStatus: 'unknown', pingMs: null, x: 80, y: 320 },
-      { deviceName: 'OakHouse-VSF-Core', siteCode: 'BFL', role: 'Core Switch', ip: '192.168.3.235', subnet: 'VLAN 1 / 172.27.178.92', location: 'Oak House', dependencies: 'MOATHOUSE-VSF-Core', portInfo: 'Trk10 LACP, Trk1, Trk2, Trk13', pingStatus: 'unknown', pingMs: null, x: 360, y: 320 },
-      { deviceName: 'CO1-SWHPST0002', siteCode: 'BFL', role: 'Access / Rack Switch', ip: '172.21.2.18', subnet: '172.21.2.0/24', location: 'DCRack 1', dependencies: 'MOATHOUSE-VSF-Core', portInfo: 'Trk1: 1/A1-1/A4, 7/A1-7/A4', pingStatus: 'unknown', pingMs: null, x: 80, y: 480 },
-      { deviceName: 'CO2-SWHPST0001', siteCode: 'BFL', role: 'Access / Rack Switch', ip: '172.21.2.11', subnet: '172.21.2.0/24', location: 'Middle Rack', dependencies: 'OakHouse-VSF-Core', portInfo: 'Trk1: 1/A1, 1/A2, 4/A1, 4/A2', pingStatus: 'unknown', pingMs: null, x: 360, y: 480 },
-      { deviceName: 'CK1-SWCORE0001', siteCode: 'CKM', role: 'Core Switch', ip: '172.24.1.254', subnet: 'VLAN 100 (172.24.1.0/24)', location: 'Main Office Server Room', dependencies: 'MPLS-SDWAN-Cloud', portInfo: 'E15, E10 | Trk1 A1,B1,C1 | Trk2 C2,D2', pingStatus: 'unknown', pingMs: null, x: 680, y: 320 },
-      { deviceName: 'CK1-SWEDGE0001', siteCode: 'CKM', role: 'Edge Switch', ip: '172.24.1.11', subnet: 'VLAN 100 (172.24.1.0/24)', location: 'Main Office Security Cabin', dependencies: 'CK1-SWCORE0001', portInfo: '1/49, 1/50 -> A7, A8', pingStatus: 'unknown', pingMs: null, x: 680, y: 480 },
-      { deviceName: 'PP2-SWEDGE0001', siteCode: 'PPF', role: 'Edge Switch', ip: '192.168.17.115', subnet: '192.168.17.0/24', location: 'Pro-Pak Derwentside', dependencies: 'MPLS-SDWAN-Cloud', portInfo: 'Wireless Bridge to Malton', pingStatus: 'unknown', pingMs: null, x: 960, y: 320 }
+      { deviceName: 'FortiGate-HA-CPC', siteCode: 'CPC', role: 'Firewall', ip: '172.27.178.230', subnet: 'VLAN43 WAN/Core', location: 'Wavenet DC', dependencies: '', portInfo: 'VLAN41 HA: 212.11.69.59 | VPN: 172.27.178.226', x: 420, y: 30 },
+      { deviceName: 'MPLS-SDWAN-Cloud', siteCode: 'CPC', role: 'WAN / SD-WAN', ip: '195.26.32.6', subnet: 'CPC MPLS/SD-WAN', location: 'CPC WAN Core', dependencies: 'FortiGate-HA-CPC', portInfo: 'CO1 LL02217 / CO2 LL06260 / LL27754', x: 420, y: 165 },
+      { deviceName: 'MOATHOUSE-VSF-Core', siteCode: 'BFL', role: 'Core Switch', ip: '192.168.0.254', subnet: 'VLAN 1 / 10.10.0.254', location: 'BFL Main Comms', dependencies: 'MPLS-SDWAN-Cloud', portInfo: 'Trk10 LACP, Trk2, Trk3, Trk13', x: 80, y: 320 },
+      { deviceName: 'OakHouse-VSF-Core', siteCode: 'BFL', role: 'Core Switch', ip: '192.168.3.235', subnet: 'VLAN 1 / 172.27.178.92', location: 'Oak House', dependencies: 'MOATHOUSE-VSF-Core', portInfo: 'Trk10 LACP, Trk1, Trk2, Trk13', x: 360, y: 320 },
+      { deviceName: 'CO1-SWHPST0002', siteCode: 'BFL', role: 'Access / Rack Switch', ip: '172.21.2.18', subnet: '172.21.2.0/24', location: 'DCRack 1', dependencies: 'MOATHOUSE-VSF-Core', portInfo: 'Trk1: 1/A1-1/A4, 7/A1-7/A4', x: 80, y: 480 },
+      { deviceName: 'CO2-SWHPST0001', siteCode: 'BFL', role: 'Access / Rack Switch', ip: '172.21.2.11', subnet: '172.21.2.0/24', location: 'Middle Rack', dependencies: 'OakHouse-VSF-Core', portInfo: 'Trk1: 1/A1, 1/A2, 4/A1, 4/A2', x: 360, y: 480 },
+      { deviceName: 'CK1-SWCORE0001', siteCode: 'CKM', role: 'Core Switch', ip: '172.24.1.254', subnet: 'VLAN 100 (172.24.1.0/24)', location: 'Main Office Server Room', dependencies: 'MPLS-SDWAN-Cloud', portInfo: 'E15, E10 | Trk1 A1,B1,C1 | Trk2 C2,D2', x: 680, y: 320 },
+      { deviceName: 'CK1-SWEDGE0001', siteCode: 'CKM', role: 'Edge Switch', ip: '172.24.1.11', subnet: 'VLAN 100 (172.24.1.0/24)', location: 'Main Office Security Cabin', dependencies: 'CK1-SWCORE0001', portInfo: '1/49, 1/50 -> A7, A8', x: 680, y: 480 },
+      { deviceName: 'PP2-SWEDGE0001', siteCode: 'PPF', role: 'Edge Switch', ip: '192.168.17.115', subnet: '192.168.17.0/24', location: 'Pro-Pak Derwentside', dependencies: 'MPLS-SDWAN-Cloud', portInfo: 'Wireless Bridge to Malton', x: 960, y: 320 }
     ];
 
-    const DEFAULT_NET_VLANS = [
-      { siteCode: 'BFL', vlanId: 'VLAN 1', subnet: '192.168.0.254', purpose: 'Default' },
-      { siteCode: 'BFL', vlanId: 'VLAN 2', subnet: '172.21.3.254', purpose: 'Infra Mgt' },
-      { siteCode: 'BFL', vlanId: 'VLAN 11', subnet: '172.21.17.254', purpose: 'Production network' },
-      { siteCode: 'BFL', vlanId: 'VLAN 14', subnet: '172.21.14.254', purpose: 'BFL Server network' },
-      { siteCode: 'BFL', vlanId: 'VLAN 20', subnet: '172.20.0.250', purpose: 'Voice' },
-      { siteCode: 'BFL', vlanId: 'VLAN 100', subnet: '10.10.0.254', purpose: 'Core Mgt' },
-      { siteCode: 'CKM', vlanId: 'VLAN 1', subnet: '172.24.13.254', purpose: 'Default' },
-      { siteCode: 'CKM', vlanId: 'VLAN 20', subnet: '172.24.6.254', purpose: 'Voice' },
-      { siteCode: 'CKM', vlanId: 'VLAN 100', subnet: '172.24.1.254', purpose: 'Infrastructure Mgmt' },
-      { siteCode: 'CKM', vlanId: 'VLAN 111', subnet: '172.24.11.254', purpose: 'Server' }
+const DEFAULT_NET_VLANS = [
+      { siteCode: 'BFL', vlanId: 'VLAN 1', subnet: '192.168.0.0/22', gateway: '192.168.0.254', purpose: 'Default' },
+      { siteCode: 'BFL', vlanId: 'VLAN 2', subnet: '172.21.3.0/24', gateway: '172.21.3.254', purpose: 'Infra Mgt' },
+      { siteCode: 'BFL', vlanId: 'VLAN 11', subnet: '172.21.17.0/24', gateway: '172.21.17.254', purpose: 'Production network' },
+      { siteCode: 'BFL', vlanId: 'VLAN 14', subnet: '172.21.14.0/24', gateway: '172.21.14.254', purpose: 'BFL Server network' },
+      { siteCode: 'BFL', vlanId: 'VLAN 20', subnet: '172.20.0.0/24', gateway: '172.20.0.250', purpose: 'Voice' },
+      { siteCode: 'BFL', vlanId: 'VLAN 100', subnet: '10.10.0.0/24', gateway: '10.10.0.254', purpose: 'Core Mgt' },
+      { siteCode: 'CKM', vlanId: 'VLAN 1', subnet: '172.24.13.0/24', gateway: '172.24.13.254', purpose: 'Default' },
+      { siteCode: 'CKM', vlanId: 'VLAN 20', subnet: '172.24.6.0/24', gateway: '172.24.6.254', purpose: 'Voice' },
+      { siteCode: 'CKM', vlanId: 'VLAN 100', subnet: '172.24.1.0/24', gateway: '172.24.1.254', purpose: 'Infrastructure Mgmt' },
+      { siteCode: 'CKM', vlanId: 'VLAN 111', subnet: '172.24.11.0/24', gateway: '172.24.11.254', purpose: 'Server' }
     ];
 
     let networkSites = JSON.parse(localStorage.getItem('infops_net_sites') || 'null') || DEFAULT_NET_SITES;
@@ -4165,11 +4164,13 @@ function exportTabToCSV(tabName) {
       const filterSel = document.getElementById('netSiteFilter');
       const modalSel = document.getElementById('netDevSite');
       const curVal = filterSel ? filterSel.value : 'ALL';
-      const siteOpts = networkSites.map(s => `<option value="${s.code}">${s.code} - ${s.name}</option>`).join('');
-      if (filterSel) {
-        filterSel.innerHTML = `<option value="ALL">All Sites (Big Picture)</option>` + siteOpts;
-        if (curVal) filterSel.value = curVal;
-      }
+const siteOpts = networkSites
+  .map(s => `<option value="${s.code}" class="bg-slate-900 text-white">${s.code} - ${s.name}</option>`)
+  .join('');
+if (filterSel) {
+  filterSel.innerHTML = `<option value="ALL" class="bg-slate-900 text-white">All Sites (Big Picture)</option>` + siteOpts;
+  if (curVal) filterSel.value = curVal;
+}
       if (modalSel) modalSel.innerHTML = siteOpts;
     }
 
@@ -4205,60 +4206,46 @@ function exportTabToCSV(tabName) {
       renderNetVisualDiagram();
     }
 
-    function renderNetVisualDiagram() {
-      const container = document.getElementById('netNodesContainer');
-      if (!container) return;
-      container.innerHTML = '';
-      const list = getFilteredNetDevices();
-      const showPorts = document.getElementById('netShowPorts')?.checked || false;
+function renderNetVisualDiagram() {
+   const container = document.getElementById('netNodesContainer');
+   if (!container) return;
+   container.innerHTML = '';
+   const list = getFilteredNetDevices();
+   const showPorts = document.getElementById('netShowPorts')?.checked || false;
 
-      list.forEach((d, idx) => {
-        if (d.x === undefined || d.y === undefined) {
-          d.x = 30 + (idx % 5) * 260;
-          d.y = 30 + Math.floor(idx / 5) * 145;
-        }
-        const safeName = d.deviceName.replace(/'/g, "\\'");
-        const ipColor = d.pingStatus === 'up'
-          ? 'text-emerald-400 font-bold'
-          : (d.pingStatus === 'down' ? 'text-red-400 font-bold' : 'text-cyan-300');
-        const pingPill = d.pingStatus === 'up'
-          ? `<span class="text-[10px] text-emerald-400 font-mono font-bold">● UP${d.pingMs !== null ? ` (${d.pingMs}ms)` : ''}</span>`
-          : (d.pingStatus === 'down'
-              ? `<span class="text-[10px] text-red-400 font-mono font-bold">● DOWN</span>`
-              : `<span class="text-[10px] text-slate-500 font-mono">● UNTESTED</span>`);
+   list.forEach((d, idx) => {
+     if (d.x === undefined || d.y === undefined) {
+       d.x = 30 + (idx % 5) * 260;
+       d.y = 30 + Math.floor(idx / 5) * 145;
+     }
+     const el = document.createElement('div');
+     el.className = "node-card absolute bg-slate-800 border border-slate-700 hover:border-cyan-500 rounded-xl p-2.5 w-60 shadow-xl flex flex-col gap-1";
+     el.style.left = `${d.x}px`;
+     el.style.top = `${d.y}px`;
+     el.onclick = (e) => {
+       if (e.target.closest('button')) return;
+       if (el._suppressClickUntil && Date.now() < el._suppressClickUntil) return;
+       openNetDeviceModal(d.deviceName);
+     };
 
-        const el = document.createElement('div');
-        el.className = "node-card absolute bg-slate-800 border border-slate-700 hover:border-cyan-500 rounded-xl p-2.5 w-60 shadow-xl flex flex-col gap-1";
-        el.style.left = `${d.x}px`;
-        el.style.top = `${d.y}px`;
-        el.onclick = (e) => {
-          if (e.target.closest('button')) return;
-          if (el._suppressClickUntil && Date.now() < el._suppressClickUntil) return;
-          openNetDeviceModal(d.deviceName);
-        };
+     el.innerHTML = `
+       <div class="flex items-center justify-between gap-1.5">
+         <span class="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 text-[10px] font-mono font-bold">${d.siteCode}</span>
+         <span class="font-bold text-white text-xs truncate flex-1" title="${d.deviceName}">${d.deviceName}</span>
+       </div>
+       <div class="text-[11px] text-slate-300 truncate">${d.role}</div>
+       <div class="flex justify-between items-center text-[11px] font-mono pt-1 border-t border-slate-700/80">
+         <span class="text-cyan-300 font-semibold">${d.ip || 'No IP'}</span>
+         <span class="text-amber-300 text-[10px] truncate max-w-[115px]" title="${d.subnet || ''}">${d.subnet || ''}</span>
+       </div>
+       ${showPorts && d.portInfo ? `<div class="text-[10px] text-slate-200 bg-slate-900/90 border border-slate-700/80 rounded px-1.5 py-1 font-mono truncate" title="${d.portInfo}">${d.portInfo}</div>` : ''}
+     `;
+     makeNetCardDraggable(el, d);
+     container.appendChild(el);
+   });
 
-        el.innerHTML = `
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 text-[10px] font-mono font-bold">${d.siteCode}</span>
-            <span class="font-bold text-white text-xs truncate flex-1" title="${d.deviceName}">${d.deviceName}</span>
-            <button onclick="pingSingleNetDevice('${safeName}', event)" class="px-1.5 py-0.5 bg-slate-700 hover:bg-emerald-700 text-slate-200 hover:text-white rounded text-[10px] font-semibold cursor-pointer" title="Ping ${d.ip}">Ping</button>
-          </div>
-          <div class="flex justify-between items-center text-[10px] text-slate-400">
-            <span>${d.role}</span>
-            ${pingPill}
-          </div>
-          <div class="flex justify-between items-center text-[11px] font-mono pt-1 border-t border-slate-700/80">
-            <span class="${ipColor}">${d.ip || 'No IP'}</span>
-            <span class="text-amber-300 text-[10px] truncate max-w-[115px]" title="${d.subnet || ''}">${d.subnet || ''}</span>
-          </div>
-          ${showPorts && d.portInfo ? `<div class="text-[10px] text-slate-300 bg-slate-900/90 border border-slate-700/80 rounded px-1.5 py-1 font-mono truncate" title="${d.portInfo}">${d.portInfo}</div>` : ''}
-        `;
-        makeNetCardDraggable(el, d);
-        container.appendChild(el);
-      });
-
-      drawNetConnectors();
-    }
+   drawNetConnectors();
+ }
 
     function makeNetCardDraggable(el, devObj) {
       let posX = 0, posY = 0, mouseX = 0, mouseY = 0, moved = false;
@@ -4356,56 +4343,30 @@ function drawNetConnectors() {
       renderNetVisualDiagram();
     }
 
-    async function pingSingleNetDevice(deviceName, event = null) {
-      if (event) event.stopPropagation();
-      const dev = networkDevices.find(d => d.deviceName === deviceName);
-      if (!dev || !dev.ip) return notifyUser('Device has no IP address', true);
-      try {
-        const res = await fetch(`${PING_HELPER_URL}/ping?ip=${encodeURIComponent(dev.ip.trim())}`);
-        const data = await res.json();
-        dev.pingStatus = data.ok ? 'up' : 'down';
-        dev.pingMs = data.ms ?? null;
-        saveNetworkState();
-        renderNetworkTab();
-      } catch (err) {
-        notifyUser('Start ping_helper.py locally (port 8787) to run ICMP ping', true);
-      }
-    }
 
-    async function pingAllVisibleNetDevices() {
-      const visible = getFilteredNetDevices().filter(d => d.ip && d.ip.trim());
-      if (visible.length === 0) return notifyUser('No devices with IPs to ping', true);
-      notifyUser(`Pinging ${visible.length} network device(s)...`);
-      try {
-        await Promise.all(visible.map(async (dev) => {
-          const res = await fetch(`${PING_HELPER_URL}/ping?ip=${encodeURIComponent(dev.ip.trim())}`);
-          const data = await res.json();
-          dev.pingStatus = data.ok ? 'up' : 'down';
-          dev.pingMs = data.ms ?? null;
-        }));
-        saveNetworkState();
-        renderNetworkTab();
-        notifyUser(`Completed ping sweep for ${visible.length} device(s)`);
-      } catch (err) {
-        notifyUser('Cannot reach local ping_helper.py on 127.0.0.1:8787', true);
-      }
-    }
-
-    function renderNetVlansTable() {
+function renderNetVlansTable() {
       const tbody = document.getElementById('netVlanTbody');
       const site = document.getElementById('netSiteFilter')?.value || 'ALL';
       const rows = networkVlans.filter(v => site === 'ALL' || v.siteCode === site);
-      tbody.innerHTML = rows.map((v, idx) => `
-        <tr class="hover:bg-slate-700/50">
-          <td class="p-3 font-mono font-bold text-cyan-300">${v.siteCode}</td>
-          <td class="p-3 font-mono text-amber-300">${v.vlanId}</td>
-          <td class="p-3 font-mono text-white">${v.subnet}</td>
-          <td class="p-3 text-slate-300">${v.purpose}</td>
-          <td class="p-3 text-right">
-            <button onclick="deleteSiteVlan(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer"><i class="fas fa-trash"></i></button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = rows.map((v) => {
+        const realIdx = networkVlans.indexOf(v);
+        const rawSub = (v.subnet || '').trim();
+        const rawGw = (v.gateway || '').trim();
+        const subnetDisplay = rawSub || (rawGw ? calculateSubnet(rawGw) : '-');
+        const gatewayDisplay = rawGw || '-';
+        return `
+          <tr class="hover:bg-slate-700/50">
+            <td class="p-3 font-mono font-bold text-cyan-300">${v.siteCode}</td>
+            <td class="p-3 font-mono font-semibold text-amber-300">${v.vlanId}</td>
+            <td class="p-3 font-mono text-white">${subnetDisplay}</td>
+            <td class="p-3 font-mono text-emerald-300">${gatewayDisplay}</td>
+            <td class="p-3 text-slate-200">${v.purpose || '-'}</td>
+            <td class="p-3 text-right">
+              <button onclick="deleteSiteVlan(${realIdx})" class="text-red-400 hover:text-red-300 cursor-pointer" title="Delete"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function addSiteVlanRow() {
@@ -4414,9 +4375,17 @@ function drawNetConnectors() {
       if (!siteCode) return;
       const vlanId = prompt('Enter VLAN ID (e.g. VLAN 14):', 'VLAN 1');
       if (!vlanId) return;
-      const subnet = prompt('Enter Subnet / Gateway IP (e.g. 172.21.14.254):', '');
+      const gateway = prompt('Enter Gateway IP (e.g. 172.21.14.254):', '');
+      const defaultSubnet = gateway ? calculateSubnet(gateway.trim()) : '';
+      const subnet = prompt('Enter Subnet (e.g. 172.21.14.0/24):', defaultSubnet);
       const purpose = prompt('Enter Purpose (e.g. Server Network / CCTV / Voice):', '');
-      networkVlans.push({ siteCode: siteCode.trim().toUpperCase(), vlanId: vlanId.trim(), subnet: (subnet || '').trim(), purpose: (purpose || '').trim() });
+      networkVlans.push({
+        siteCode: siteCode.trim().toUpperCase(),
+        vlanId: vlanId.trim(),
+        subnet: (subnet || '').trim(),
+        gateway: (gateway || '').trim(),
+        purpose: (purpose || '').trim()
+      });
       saveNetworkState();
       renderNetVlansTable();
     }
@@ -4427,31 +4396,27 @@ function drawNetConnectors() {
       renderNetVlansTable();
     }
 
-    function renderNetDevicesTable() {
-      const tbody = document.getElementById('netDeviceTbody');
-      const list = getFilteredNetDevices();
-      tbody.innerHTML = list.map(d => {
-        const safeName = d.deviceName.replace(/'/g, "\\'");
-        const ipClass = d.pingStatus === 'up' ? 'text-emerald-400 font-bold' : (d.pingStatus === 'down' ? 'text-red-400 font-bold' : 'text-cyan-300');
-        const statusText = d.pingStatus === 'up' ? `Reachable (${d.pingMs ?? '?'} ms)` : (d.pingStatus === 'down' ? 'Unreachable' : 'Not Tested');
-        return `
-          <tr class="hover:bg-slate-700/50">
-            <td class="p-3 font-mono font-bold text-cyan-300">${d.siteCode}</td>
-            <td class="p-3 font-bold text-white">${d.deviceName}</td>
-            <td class="p-3 text-slate-300">${d.role}</td>
-            <td class="p-3 font-mono ${ipClass}">${d.ip || '-'}</td>
-            <td class="p-3 font-mono text-xs ${ipClass}">${statusText}</td>
-            <td class="p-3 font-mono text-amber-300">${d.subnet || '-'}</td>
-            <td class="p-3 font-mono text-slate-300">${d.dependencies || '-'}</td>
-            <td class="p-3 font-mono text-slate-400">${d.portInfo || '-'}</td>
-            <td class="p-3 text-right">
-              <button onclick="pingSingleNetDevice('${safeName}')" class="text-emerald-400 hover:text-emerald-300 mr-2 cursor-pointer" title="Ping"><i class="fas fa-satellite-dish"></i></button>
-              <button onclick="openNetDeviceModal('${safeName}')" class="text-cyan-400 hover:text-cyan-300 mr-2 cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
-              <button onclick="deleteNetDevice('${safeName}')" class="text-red-400 hover:text-red-300 cursor-pointer" title="Delete"><i class="fas fa-trash"></i></button>
-            </td>
-          </tr>`;
-      }).join('');
-    }
+function renderNetDevicesTable() {
+   const tbody = document.getElementById('netDeviceTbody');
+   const list = getFilteredNetDevices();
+   tbody.innerHTML = list.map(d => {
+     const safeName = d.deviceName.replace(/'/g, "\\'");
+     return `
+       <tr class="hover:bg-slate-700/50">
+         <td class="p-3 font-mono font-bold text-cyan-300">${d.siteCode}</td>
+         <td class="p-3 font-bold text-white">${d.deviceName}</td>
+         <td class="p-3 text-slate-200">${d.role}</td>
+         <td class="p-3 font-mono text-cyan-300">${d.ip || '-'}</td>
+         <td class="p-3 font-mono text-amber-300">${d.subnet || '-'}</td>
+         <td class="p-3 font-mono text-slate-200">${d.dependencies || '-'}</td>
+         <td class="p-3 font-mono text-slate-200">${d.portInfo || '-'}</td>
+         <td class="p-3 text-right">
+           <button onclick="openNetDeviceModal('${safeName}')" class="text-cyan-400 hover:text-cyan-300 mr-2 cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
+           <button onclick="deleteNetDevice('${safeName}')" class="text-red-400 hover:text-red-300 cursor-pointer" title="Delete"><i class="fas fa-trash"></i></button>
+         </td>
+       </tr>`;
+   }).join('');
+ }
 
     function openNetDeviceModal(deviceName = null) {
       populateNetSiteDropdowns();
@@ -4479,31 +4444,29 @@ function drawNetConnectors() {
 
     function closeNetDeviceModal() { document.getElementById('netDeviceModal').classList.add('hidden'); }
 
-    function saveNetDeviceRecord() {
-      const orig = document.getElementById('netEditOrigName').value;
-      const obj = {
-        deviceName: document.getElementById('netDevName').value.trim(),
-        siteCode: document.getElementById('netDevSite').value,
-        role: document.getElementById('netDevRole').value,
-        ip: document.getElementById('netDevIp').value.trim(),
-        subnet: document.getElementById('netDevSubnet').value.trim(),
-        location: document.getElementById('netDevLocation').value.trim(),
-        dependencies: document.getElementById('netDevDeps').value.trim(),
-        portInfo: document.getElementById('netDevPorts').value.trim()
-      };
-      if (!obj.deviceName) return notifyUser('Device Name is required', true);
-      if (orig) {
-        const idx = networkDevices.findIndex(x => x.deviceName === orig);
-        if (idx !== -1) networkDevices[idx] = Object.assign({}, networkDevices[idx], obj);
-      } else {
-        obj.pingStatus = 'unknown';
-        obj.pingMs = null;
-        networkDevices.push(obj);
-      }
-      saveNetworkState();
-      closeNetDeviceModal();
-      renderNetworkTab();
-    }
+function saveNetDeviceRecord() {
+   const orig = document.getElementById('netEditOrigName').value;
+   const obj = {
+     deviceName: document.getElementById('netDevName').value.trim(),
+     siteCode: document.getElementById('netDevSite').value,
+     role: document.getElementById('netDevRole').value,
+     ip: document.getElementById('netDevIp').value.trim(),
+     subnet: document.getElementById('netDevSubnet').value.trim(),
+     location: document.getElementById('netDevLocation').value.trim(),
+     dependencies: document.getElementById('netDevDeps').value.trim(),
+     portInfo: document.getElementById('netDevPorts').value.trim()
+   };
+   if (!obj.deviceName) return notifyUser('Device Name is required', true);
+   if (orig) {
+     const idx = networkDevices.findIndex(x => x.deviceName === orig);
+     if (idx !== -1) networkDevices[idx] = Object.assign({}, networkDevices[idx], obj);
+   } else {
+     networkDevices.push(obj);
+   }
+   saveNetworkState();
+   closeNetDeviceModal();
+   renderNetworkTab();
+ }
 
     function deleteNetDevice(name) {
       if (confirm(`Delete network device ${name}?`)) {
