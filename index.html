@@ -1,5 +1,5 @@
-<!-- 20261211 v98 Works subnet modified -->
-<!-- 20261211 v99 Works network diagram -->
+<!-- 20261211 v100 Works network diagram add device button in network -->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -607,25 +607,25 @@
       <!-- Network Control Bar -->
       <div class="bg-slate-800/90 border-b border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
         <div class="flex flex-wrap items-center gap-2.5">
-<div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-  <span class="text-slate-300">Office / Site:</span>
-  <select id="netSiteFilter" onchange="renderNetworkTab()" class="bg-slate-900 text-cyan-300 font-bold focus:outline-none cursor-pointer rounded px-1 py-0.5"></select>
-  <button onclick="openNetSiteModal()" class="ml-1 text-amber-400 hover:text-amber-300 cursor-pointer" title="Add or Manage Sites"><i class="fas fa-plus-circle"></i></button>
-</div>
+			<div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+  				<span class="text-slate-300">Office / Site:</span>
+  				<select id="netSiteFilter" onchange="renderNetworkTab()" class="bg-slate-900 text-cyan-300 font-bold focus:outline-none cursor-pointer rounded px-1 py-0.5"></select>
+  				<button onclick="openNetSiteModal()" class="ml-1 text-amber-400 hover:text-amber-300 cursor-pointer" title="Add or Manage Sites"><i class="fas fa-plus-circle"></i></button>
+			</div>
 
-<div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-  <span class="text-slate-300">Role:</span>
-  <select id="netRoleFilter" onchange="renderNetworkTab()" class="bg-slate-900 text-slate-100 font-semibold focus:outline-none cursor-pointer rounded px-1 py-0.5">
-    <option value="ALL" class="bg-slate-900 text-white">All Devices</option>
-    <option value="WAN / SD-WAN" class="bg-slate-900 text-white">WAN / SD-WAN</option>
-    <option value="Firewall" class="bg-slate-900 text-white">Firewall</option>
-    <option value="Router" class="bg-slate-900 text-white">Router</option>
-    <option value="Core Switch" class="bg-slate-900 text-white">Core Switch</option>
-    <option value="Edge Switch" class="bg-slate-900 text-white">Edge Switch</option>
-    <option value="Access / Rack Switch" class="bg-slate-900 text-white">Access / Rack Switch</option>
-    <option value="Wireless / Voice" class="bg-slate-900 text-white">Wireless / Voice</option>
-  </select>
-</div>
+	  <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+  		<span class="text-slate-300">Role:</span>
+  			<select id="netRoleFilter" onchange="renderNetworkTab()" class="bg-slate-900 text-slate-100 font-semibold focus:outline-none cursor-pointer rounded px-1 py-0.5">
+    			<option value="ALL" class="bg-slate-900 text-white">All Devices</option>
+    			<option value="WAN / SD-WAN" class="bg-slate-900 text-white">WAN / SD-WAN</option>
+    			<option value="Firewall" class="bg-slate-900 text-white">Firewall</option>
+    			<option value="Router" class="bg-slate-900 text-white">Router</option>
+    			<option value="Core Switch" class="bg-slate-900 text-white">Core Switch</option>
+    			<option value="Edge Switch" class="bg-slate-900 text-white">Edge Switch</option>
+    			<option value="Access / Rack Switch" class="bg-slate-900 text-white">Access / Rack Switch</option>
+    			<option value="Wireless / Voice" class="bg-slate-900 text-white">Wireless / Voice</option>
+  			</select>
+	  </div>
 
           <label class="flex items-center space-x-1.5 text-xs font-semibold text-slate-300 cursor-pointer bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700">
             <input type="checkbox" id="netShowPorts" onchange="renderNetworkTab()" class="rounded text-cyan-600">
@@ -638,21 +638,24 @@
           </label>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex bg-slate-900 p-0.5 rounded-lg border border-slate-700">
-            <button onclick="setNetViewMode('visual')" id="netModeVisual" class="px-2.5 py-1 rounded text-xs font-semibold bg-cyan-600 text-white cursor-pointer"><i class="fas fa-project-diagram mr-1"></i> Diagram</button>
-            <button onclick="setNetViewMode('vlans')" id="netModeVlans" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"><i class="fas fa-layer-group mr-1"></i> Site VLANs</button>
-            <button onclick="setNetViewMode('list')" id="netModeList" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"><i class="fas fa-list mr-1"></i> Device Table</button>
+		<div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="flex bg-slate-900 p-0.5 rounded-lg border border-slate-700 shrink-0">
+            <button onclick="setNetViewMode('visual')" id="netModeVisual" class="px-2.5 py-1 rounded text-xs font-semibold bg-cyan-600 text-white cursor-pointer whitespace-nowrap"><i class="fas fa-project-diagram mr-1"></i> Diagram</button>
+            <button onclick="setNetViewMode('vlans')" id="netModeVlans" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white cursor-pointer whitespace-nowrap"><i class="fas fa-layer-group mr-1"></i> Site VLANs</button>
+            <button onclick="setNetViewMode('list')" id="netModeList" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:text-white cursor-pointer whitespace-nowrap"><i class="fas fa-list mr-1"></i> Device Table</button>
           </div>
 
-		  <button onclick="autoArrangeNetCards()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold cursor-pointer" title="Auto-align cards by role/tier">
+          <button onclick="autoArrangeNetCards()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold cursor-pointer shrink-0" title="Auto-align cards by role/tier">
             <i class="fas fa-th"></i>
           </button>
-          <button onclick="undoNetLayout()" id="undoNetLayoutBtn" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-amber-300 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" title="Undo last auto-arrange" disabled>
+          <button onclick="undoNetLayout()" id="undoNetLayoutBtn" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-amber-300 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0" title="Undo last auto-arrange" disabled>
             <i class="fas fa-undo mr-1"></i> Undo
           </button>
+          <button onclick="openNetDeviceModal()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold shadow cursor-pointer whitespace-nowrap shrink-0">
+            <i class="fas fa-plus mr-1"></i> Add Device
+          </button>
         </div>
-	
+
       </div>
 
       <!-- VIEW 1: VISUAL NETWORK DIAGRAM -->
