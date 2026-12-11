@@ -1,5 +1,5 @@
 <!-- 20261202 v97 Works added network tab -->
-<!-- 20261211 v98v3 Trying to fix Network text color and add subnet info -->
+<!-- 20261211 v98v6 Trying to fix Network text color and add subnet info -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,8 +19,8 @@
     
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
-    th { resize: horizontal; overflow: auto; min-width: 80px; cursor: grab; user-select: none; }
-    th:active { cursor: grabbing; }
+.resizable-col-table th { resize: horizontal; overflow: auto; min-width: 80px; cursor: grab; user-select: none; }
+    .resizable-col-table th:active { cursor: grabbing; }
     th.drag-over-left { border-left: 3px solid #06b6d4; }
     th.drag-over-right { border-right: 3px solid #06b6d4; }
   </style>
@@ -674,16 +674,16 @@
         </div>
         <div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
           <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-900 text-slate-400 uppercase border-b border-slate-700">
-              <tr>
-<th class="p-3">Site</th>
-<th class="p-3">VLAN ID</th>
-<th class="p-3">Subnet</th>
-<th class="p-3">Gateway IP</th>
-<th class="p-3">Purpose / Notes</th>
-<th class="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
+<thead class="bg-slate-900 text-slate-400 uppercase border-b border-slate-700">
+  <tr>
+    <th onclick="sortNetVlans('siteCode')" class="p-3 cursor-pointer hover:text-cyan-300 select-none">Site <span id="vlanSortIcon-siteCode"></span></th>
+    <th onclick="sortNetVlans('vlanId')" class="p-3 cursor-pointer hover:text-cyan-300 select-none">VLAN ID <span id="vlanSortIcon-vlanId"></span></th>
+    <th onclick="sortNetVlans('subnet')" class="p-3 cursor-pointer hover:text-cyan-300 select-none">Subnet <span id="vlanSortIcon-subnet"></span></th>
+    <th onclick="sortNetVlans('gateway')" class="p-3 cursor-pointer hover:text-cyan-300 select-none">Gateway IP <span id="vlanSortIcon-gateway"></span></th>
+    <th onclick="sortNetVlans('purpose')" class="p-3 cursor-pointer hover:text-cyan-300 select-none">Purpose / Notes <span id="vlanSortIcon-purpose"></span></th>
+    <th class="p-3 text-right">Actions</th>
+  </tr>
+</thead>
             <tbody id="netVlanTbody" class="divide-y divide-slate-700 text-slate-200"></tbody>
           </table>
         </div>
@@ -3209,14 +3209,18 @@ async function copyTopologyToClipboard() {
       if (changed) localStorage.setItem('infops_servers', JSON.stringify(servers));
     }
 
-    function populateVeeamPresetSelect() {
+function populateVeeamPresetSelect() {
       const sel = document.getElementById('veeamPresetSelect');
       if (!sel) return;
       const sorted = getSortedVeeamJobs();
-      sel.innerHTML = sorted.map((j) => {
-        const realIdx = veeamJobs.findIndex(item => item.id === j.id || item.name === j.name);
-        return `<option value="${realIdx}">${j.name} (${j.schedule} | RP:${j.retention ?? ''})</option>`;
-      }).join('');
+      sel.innerHTML = sorted
+        .map((j) => {
+          const realIdx = veeamJobs.findIndex(item => (j.id && item.id === j.id) || item.name === j.name);
+          if (realIdx === -1) return '';
+          return `<option value="${realIdx}">${j.name} (${j.schedule} | RP:${j.retention ?? ''})</option>`;
+        })
+        .filter(Boolean)
+        .join('');
     }
 
     function openVeeamJobsModal() {
@@ -4252,6 +4256,48 @@ const DEFAULT_NET_VLANS = [
       });
     }
 
+let netVlanSort = { key: null, dir: 'asc' };
+
+function ipv4ToNumber(cidrOrIp) {
+  const ipPart = (cidrOrIp || '').split('/')[0].trim();
+  const octets = ipPart.split('.').map(n => parseInt(n, 10));
+  if (octets.length !== 4 || octets.some(n => isNaN(n) || n < 0 || n > 255)) {
+    return null;
+  }
+  return (((octets[0] * 256 + octets[1]) * 256 + octets[2]) * 256 + octets[3]);
+}
+
+function getPrefixLength(cidr) {
+  const parts = (cidr || '').split('/');
+  if (parts.length < 2) return 32;
+  const p = parseInt(parts[1], 10);
+  return isNaN(p) ? 32 : p;
+}
+
+function extractVlanNumber(vlanStr) {
+  const m = (vlanStr || '').match(/\d+/);
+  return m ? parseInt(m[0], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+function sortNetVlans(key) {
+  if (netVlanSort.key === key) {
+    netVlanSort.dir = netVlanSort.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    netVlanSort.key = key;
+    netVlanSort.dir = 'asc';
+  }
+  renderNetVlansTable();
+}
+
+function getNetVlanSortIcon(key) {
+  if (netVlanSort.key !== key) {
+    return '<i class="fas fa-sort ml-1 text-slate-500 text-[10px]"></i>';
+  }
+  return netVlanSort.dir === 'asc'
+    ? '<i class="fas fa-sort-up ml-1 text-cyan-400 text-[10px]"></i>'
+    : '<i class="fas fa-sort-down ml-1 text-cyan-400 text-[10px]"></i>';
+}
+	  
     function renderNetworkTab() {
       const badge = document.getElementById('counter-network');
       if (badge) badge.innerText = networkDevices.length;
@@ -4396,29 +4442,66 @@ const DEFAULT_NET_VLANS = [
       renderNetVisualDiagram();
     }
 
-    function renderNetVlansTable() {
-      const tbody = document.getElementById('netVlanTbody');
-      const site = document.getElementById('netSiteFilter')?.value || 'ALL';
-      const rows = networkVlans.filter(v => site === 'ALL' || v.siteCode === site);
-      tbody.innerHTML = rows.map((v) => {
-        const realIdx = networkVlans.indexOf(v);
-        const subnetDisplay = (v.subnet || '').trim() || '-';
-        const gatewayDisplay = (v.gateway || '').trim() || '-';
-        return `
-          <tr class="hover:bg-slate-700/50">
-            <td class="p-3 font-mono font-bold text-cyan-300">${v.siteCode}</td>
-            <td class="p-3 font-mono font-semibold text-amber-300">${v.vlanId}</td>
-            <td class="p-3 font-mono text-white">${subnetDisplay}</td>
-            <td class="p-3 font-mono text-emerald-300">${gatewayDisplay}</td>
-            <td class="p-3 text-slate-200">${v.purpose || '-'}</td>
-            <td class="p-3 text-right">
-              <button onclick="openNetVlanModal(${realIdx})" class="text-cyan-400 hover:text-cyan-300 mr-2 cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
-              <button onclick="deleteSiteVlan(${realIdx})" class="text-red-400 hover:text-red-300 cursor-pointer" title="Delete"><i class="fas fa-trash"></i></button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
+function renderNetVlansTable() {
+  const tbody = document.getElementById('netVlanTbody');
+  if (!tbody) return;
+  const site = document.getElementById('netSiteFilter')?.value || 'ALL';
+  const rows = networkVlans.filter(v => site === 'ALL' || v.siteCode === site);
+
+  ['siteCode', 'vlanId', 'subnet', 'gateway', 'purpose'].forEach(k => {
+    const iconEl = document.getElementById(`vlanSortIcon-${k}`);
+    if (iconEl) iconEl.innerHTML = getNetVlanSortIcon(k);
+  });
+
+  if (netVlanSort.key) {
+    const dirFactor = netVlanSort.dir === 'asc' ? 1 : -1;
+    rows.sort((a, b) => {
+      const k = netVlanSort.key;
+      const valA = (a[k] || '').trim();
+      const valB = (b[k] || '').trim();
+
+      if (k === 'vlanId') {
+        const numA = extractVlanNumber(valA);
+        const numB = extractVlanNumber(valB);
+        if (numA !== numB) return (numA - numB) * dirFactor;
+        return valA.localeCompare(valB) * dirFactor;
+      }
+
+      if (k === 'subnet' || k === 'gateway') {
+        const ipA = ipv4ToNumber(valA);
+        const ipB = ipv4ToNumber(valB);
+        if (ipA !== null && ipB !== null) {
+          if (ipA !== ipB) return (ipA - ipB) * dirFactor;
+          if (k === 'subnet') {
+            return (getPrefixLength(valA) - getPrefixLength(valB)) * dirFactor;
+          }
+          return 0;
+        }
+      }
+
+      return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * dirFactor;
+    });
+  }
+
+  tbody.innerHTML = rows.map((v) => {
+    const realIdx = networkVlans.indexOf(v);
+    const subnetDisplay = (v.subnet || '').trim() || '-';
+    const gatewayDisplay = (v.gateway || '').trim() || '-';
+    return `
+      <tr class="hover:bg-slate-700/50">
+        <td class="p-3 font-mono font-bold text-cyan-300">${v.siteCode}</td>
+        <td class="p-3 font-mono font-semibold text-amber-300">${v.vlanId}</td>
+        <td class="p-3 font-mono text-white">${subnetDisplay}</td>
+        <td class="p-3 font-mono text-emerald-300">${gatewayDisplay}</td>
+        <td class="p-3 text-slate-200">${v.purpose || '-'}</td>
+        <td class="p-3 text-right">
+          <button onclick="openNetVlanModal(${realIdx})" class="text-cyan-400 hover:text-cyan-300 mr-2 cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
+          <button onclick="deleteSiteVlan(${realIdx})" class="text-red-400 hover:text-red-300 cursor-pointer" title="Delete"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
     function openNetVlanModal(editIdx = -1) {
       const modal = document.getElementById('netVlanModal');
@@ -4488,6 +4571,7 @@ const DEFAULT_NET_VLANS = [
 
 function renderNetDevicesTable() {
    const tbody = document.getElementById('netDeviceTbody');
+   if (!tbody) return;
    const list = getFilteredNetDevices();
    tbody.innerHTML = list.map(d => {
      const safeName = d.deviceName.replace(/'/g, "\\'");
@@ -4547,10 +4631,13 @@ function saveNetDeviceRecord() {
      portInfo: document.getElementById('netDevPorts').value.trim()
    };
    if (!obj.deviceName) return notifyUser('Device Name is required', true);
-   if (orig) {
+if (orig) {
      const idx = networkDevices.findIndex(x => x.deviceName === orig);
      if (idx !== -1) networkDevices[idx] = Object.assign({}, networkDevices[idx], obj);
    } else {
+     const count = networkDevices.length;
+     obj.x = 30 + (count % 5) * 265;
+     obj.y = 30 + Math.floor(count / 5) * 145;
      networkDevices.push(obj);
    }
    saveNetworkState();
