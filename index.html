@@ -1,5 +1,5 @@
 <!-- 20261202 v97 Works added network tab -->
-<!-- 20261211 v98 Trying to fix Network text color and add subnet info -->
+<!-- 20261211 v98v3 Trying to fix Network text color and add subnet info -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -781,6 +781,43 @@
           <button onclick="addNewNetSite()" class="px-3 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-semibold cursor-pointer">Add</button>
         </div>
         <div id="netSitesListContainer" class="max-h-60 overflow-y-auto divide-y divide-slate-700 border border-slate-700 rounded-xl bg-slate-900/60 text-xs"></div>
+      </div>
+    </div>
+
+<!-- ADD / EDIT SITE VLAN MODAL -->
+    <div id="netVlanModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4 pointer-events-auto">
+      <div class="bg-slate-800 w-full max-w-lg rounded-2xl p-6 border border-slate-700 shadow-2xl flex flex-col gap-4">
+        <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+          <h3 id="netVlanModalTitle" class="font-bold text-white text-sm">Add / Edit Site VLAN & Subnet</h3>
+          <button onclick="closeNetVlanModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fas fa-times"></i></button>
+        </div>
+        <input type="hidden" id="netVlanEditIdx" value="-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="font-semibold text-slate-300 mb-1 block">Site Code:</label>
+            <input type="text" id="nvSiteCode" placeholder="e.g. BFL, CKM, PPF" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-cyan-300 font-mono uppercase">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-300 mb-1 block">VLAN ID:</label>
+            <input type="text" id="nvVlanId" placeholder="e.g. VLAN 14" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-amber-300 font-mono">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-300 mb-1 block">Subnet (CIDR):</label>
+            <input type="text" id="nvSubnet" placeholder="e.g. 172.21.14.0/24" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-300 mb-1 block">Gateway IP:</label>
+            <input type="text" id="nvGateway" placeholder="e.g. 172.21.14.254" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-emerald-300 font-mono">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="font-semibold text-slate-300 mb-1 block">Purpose / Notes:</label>
+            <input type="text" id="nvPurpose" placeholder="e.g. BFL Server network" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-2">
+          <button onclick="closeNetVlanModal()" class="px-4 py-2 bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
+          <button onclick="saveNetVlanRecord()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-semibold cursor-pointer">Save VLAN</button>
+        </div>
       </div>
     </div>
 	
@@ -4147,6 +4184,22 @@ const DEFAULT_NET_VLANS = [
     let networkDevices = JSON.parse(localStorage.getItem('infops_net_devices') || 'null') || DEFAULT_NET_DEVICES;
     let networkVlans = JSON.parse(localStorage.getItem('infops_net_vlans') || 'null') || DEFAULT_NET_VLANS;
 
+    function normalizeNetworkVlans() {
+      let changed = false;
+      const hostIpRe = /^(\d{1,3}\.){3}\d{1,3}$/;
+      networkVlans.forEach(v => {
+        const sub = (v.subnet || '').trim();
+        const gw = (v.gateway || '').trim();
+        // Migrate old rows where a .254/.250 gateway IP was stored in `subnet` and `gateway` was empty
+        if (!gw && hostIpRe.test(sub) && !sub.endsWith('.0')) {
+          v.gateway = sub;
+          v.subnet = calculateSubnet(sub);
+          changed = true;
+        }
+      });
+      if (changed) localStorage.setItem('infops_net_vlans', JSON.stringify(networkVlans));
+    }
+
     function saveNetworkState() {
       localStorage.setItem('infops_net_sites', JSON.stringify(networkSites));
       localStorage.setItem('infops_net_devices', JSON.stringify(networkDevices));
@@ -4156,6 +4209,7 @@ const DEFAULT_NET_VLANS = [
     }
 
     function initNetworkModule() {
+      normalizeNetworkVlans();
       populateNetSiteDropdowns();
       saveNetworkState();
     }
@@ -4164,13 +4218,13 @@ const DEFAULT_NET_VLANS = [
       const filterSel = document.getElementById('netSiteFilter');
       const modalSel = document.getElementById('netDevSite');
       const curVal = filterSel ? filterSel.value : 'ALL';
-const siteOpts = networkSites
-  .map(s => `<option value="${s.code}" class="bg-slate-900 text-white">${s.code} - ${s.name}</option>`)
-  .join('');
-if (filterSel) {
-  filterSel.innerHTML = `<option value="ALL" class="bg-slate-900 text-white">All Sites (Big Picture)</option>` + siteOpts;
-  if (curVal) filterSel.value = curVal;
-}
+      const siteOpts = networkSites
+        .map(s => `<option value="${s.code}" class="bg-slate-900 text-white">${s.code} - ${s.name}</option>`)
+        .join('');
+      if (filterSel) {
+        filterSel.innerHTML = `<option value="ALL" class="bg-slate-900 text-white">All Sites (Big Picture)</option>` + siteOpts;
+        if (curVal) filterSel.value = curVal;
+      }
       if (modalSel) modalSel.innerHTML = siteOpts;
     }
 
@@ -4206,46 +4260,46 @@ if (filterSel) {
       renderNetVisualDiagram();
     }
 
-function renderNetVisualDiagram() {
-   const container = document.getElementById('netNodesContainer');
-   if (!container) return;
-   container.innerHTML = '';
-   const list = getFilteredNetDevices();
-   const showPorts = document.getElementById('netShowPorts')?.checked || false;
+    function renderNetVisualDiagram() {
+      const container = document.getElementById('netNodesContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      const list = getFilteredNetDevices();
+      const showPorts = document.getElementById('netShowPorts')?.checked || false;
 
-   list.forEach((d, idx) => {
-     if (d.x === undefined || d.y === undefined) {
-       d.x = 30 + (idx % 5) * 260;
-       d.y = 30 + Math.floor(idx / 5) * 145;
-     }
-     const el = document.createElement('div');
-     el.className = "node-card absolute bg-slate-800 border border-slate-700 hover:border-cyan-500 rounded-xl p-2.5 w-60 shadow-xl flex flex-col gap-1";
-     el.style.left = `${d.x}px`;
-     el.style.top = `${d.y}px`;
-     el.onclick = (e) => {
-       if (e.target.closest('button')) return;
-       if (el._suppressClickUntil && Date.now() < el._suppressClickUntil) return;
-       openNetDeviceModal(d.deviceName);
-     };
+      list.forEach((d, idx) => {
+        if (d.x === undefined || d.y === undefined) {
+          d.x = 30 + (idx % 5) * 260;
+          d.y = 30 + Math.floor(idx / 5) * 145;
+        }
+        const el = document.createElement('div');
+        el.className = "node-card absolute bg-slate-800 border border-slate-700 hover:border-cyan-500 rounded-xl p-2.5 w-60 shadow-xl flex flex-col gap-1";
+        el.style.left = `${d.x}px`;
+        el.style.top = `${d.y}px`;
+        el.onclick = (e) => {
+          if (e.target.closest('button')) return;
+          if (el._suppressClickUntil && Date.now() < el._suppressClickUntil) return;
+          openNetDeviceModal(d.deviceName);
+        };
 
-     el.innerHTML = `
-       <div class="flex items-center justify-between gap-1.5">
-         <span class="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 text-[10px] font-mono font-bold">${d.siteCode}</span>
-         <span class="font-bold text-white text-xs truncate flex-1" title="${d.deviceName}">${d.deviceName}</span>
-       </div>
-       <div class="text-[11px] text-slate-300 truncate">${d.role}</div>
-       <div class="flex justify-between items-center text-[11px] font-mono pt-1 border-t border-slate-700/80">
-         <span class="text-cyan-300 font-semibold">${d.ip || 'No IP'}</span>
-         <span class="text-amber-300 text-[10px] truncate max-w-[115px]" title="${d.subnet || ''}">${d.subnet || ''}</span>
-       </div>
-       ${showPorts && d.portInfo ? `<div class="text-[10px] text-slate-200 bg-slate-900/90 border border-slate-700/80 rounded px-1.5 py-1 font-mono truncate" title="${d.portInfo}">${d.portInfo}</div>` : ''}
-     `;
-     makeNetCardDraggable(el, d);
-     container.appendChild(el);
-   });
+        el.innerHTML = `
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 text-[10px] font-mono font-bold">${d.siteCode}</span>
+            <span class="font-bold text-white text-xs truncate flex-1" title="${d.deviceName}">${d.deviceName}</span>
+          </div>
+          <div class="text-[11px] text-slate-300 truncate">${d.role}</div>
+          <div class="flex justify-between items-center text-[11px] font-mono pt-1 border-t border-slate-700/80">
+            <span class="text-cyan-300 font-semibold">${d.ip || 'No IP'}</span>
+            <span class="text-amber-300 text-[10px] truncate max-w-[115px]" title="${d.subnet || ''}">${d.subnet || ''}</span>
+          </div>
+          ${showPorts && d.portInfo ? `<div class="text-[10px] text-slate-200 bg-slate-900/90 border border-slate-700/80 rounded px-1.5 py-1 font-mono truncate" title="${d.portInfo}">${d.portInfo}</div>` : ''}
+        `;
+        makeNetCardDraggable(el, d);
+        container.appendChild(el);
+      });
 
-   drawNetConnectors();
- }
+      drawNetConnectors();
+    }
 
     function makeNetCardDraggable(el, devObj) {
       let posX = 0, posY = 0, mouseX = 0, mouseY = 0, moved = false;
@@ -4279,60 +4333,59 @@ function renderNetVisualDiagram() {
       };
     }
 
-function getActiveDiagramScope() {
-  const netTab = document.getElementById('tabContent-network');
-  if (netTab && !netTab.classList.contains('hidden')) {
-    return netTab;
-  }
-  return document.getElementById('tabContent-canvas') || document;
-}
-	  
-function drawNetConnectors() {
-  const svg = document.getElementById('netSvgConnectors');
-  if (!svg) return;
-  svg.innerHTML = '';
+    function getActiveDiagramScope() {
+      const netTab = document.getElementById('tabContent-network');
+      if (netTab && !netTab.classList.contains('hidden')) {
+        return netTab;
+      }
+      return document.getElementById('tabContent-canvas') || document;
+    }
 
-  const visible = getFilteredNetDevices();
-  const cardW = 240, cardH = 92, pad = 240;
+    function drawNetConnectors() {
+      const svg = document.getElementById('netSvgConnectors');
+      if (!svg) return;
+      svg.innerHTML = '';
 
-  // Dynamically grow SVG canvas if any visible device is placed near/beyond edges
-  let maxX = 3200;
-  let maxY = 2200;
-  visible.forEach(d => {
-    const right = (d.x || 0) + cardW + pad;
-    const bottom = (d.y || 0) + cardH + pad;
-    if (right > maxX) maxX = right;
-    if (bottom > maxY) maxY = bottom;
-  });
+      const visible = getFilteredNetDevices();
+      const cardW = 240, cardH = 92, pad = 240;
 
-  svg.style.width = `${maxX}px`;
-  svg.style.height = `${maxY}px`;
-  svg.setAttribute('viewBox', `0 0 ${maxX} ${maxY}`);
+      let maxX = 3200;
+      let maxY = 2200;
+      visible.forEach(d => {
+        const right = (d.x || 0) + cardW + pad;
+        const bottom = (d.y || 0) + cardH + pad;
+        if (right > maxX) maxX = right;
+        if (bottom > maxY) maxY = bottom;
+      });
 
-  if (!document.getElementById('netShowDepLines')?.checked) return;
+      svg.style.width = `${maxX}px`;
+      svg.style.height = `${maxY}px`;
+      svg.setAttribute('viewBox', `0 0 ${maxX} ${maxY}`);
 
-  const map = new Map(visible.map(d => [d.deviceName.toLowerCase(), d]));
+      if (!document.getElementById('netShowDepLines')?.checked) return;
 
-  visible.forEach(child => {
-    parseDepList(child.dependencies).forEach(depName => {
-      const parent = map.get(depName.toLowerCase());
-      if (!parent) return;
-      const x1 = (parent.x || 0) + cardW / 2;
-      const y1 = (parent.y || 0) + cardH / 2;
-      const x2 = (child.x || 0) + cardW / 2;
-      const y2 = (child.y || 0) + cardH / 2;
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', x1);
-      line.setAttribute('y1', y1);
-      line.setAttribute('x2', x2);
-      line.setAttribute('y2', y2);
-      line.setAttribute('stroke', '#06b6d4');
-      line.setAttribute('stroke-width', '2');
-      line.setAttribute('opacity', '0.75');
-      svg.appendChild(line);
-    });
-  });
-}
+      const map = new Map(visible.map(d => [d.deviceName.toLowerCase(), d]));
+
+      visible.forEach(child => {
+        parseDepList(child.dependencies).forEach(depName => {
+          const parent = map.get(depName.toLowerCase());
+          if (!parent) return;
+          const x1 = (parent.x || 0) + cardW / 2;
+          const y1 = (parent.y || 0) + cardH / 2;
+          const x2 = (child.x || 0) + cardW / 2;
+          const y2 = (child.y || 0) + cardH / 2;
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', x1);
+          line.setAttribute('y1', y1);
+          line.setAttribute('x2', x2);
+          line.setAttribute('y2', y2);
+          line.setAttribute('stroke', '#06b6d4');
+          line.setAttribute('stroke-width', '2');
+          line.setAttribute('opacity', '0.75');
+          svg.appendChild(line);
+        });
+      });
+    }
 
     function autoArrangeNetCards() {
       getFilteredNetDevices().forEach((d, idx) => {
@@ -4343,17 +4396,14 @@ function drawNetConnectors() {
       renderNetVisualDiagram();
     }
 
-
-function renderNetVlansTable() {
+    function renderNetVlansTable() {
       const tbody = document.getElementById('netVlanTbody');
       const site = document.getElementById('netSiteFilter')?.value || 'ALL';
       const rows = networkVlans.filter(v => site === 'ALL' || v.siteCode === site);
       tbody.innerHTML = rows.map((v) => {
         const realIdx = networkVlans.indexOf(v);
-        const rawSub = (v.subnet || '').trim();
-        const rawGw = (v.gateway || '').trim();
-        const subnetDisplay = rawSub || (rawGw ? calculateSubnet(rawGw) : '-');
-        const gatewayDisplay = rawGw || '-';
+        const subnetDisplay = (v.subnet || '').trim() || '-';
+        const gatewayDisplay = (v.gateway || '').trim() || '-';
         return `
           <tr class="hover:bg-slate-700/50">
             <td class="p-3 font-mono font-bold text-cyan-300">${v.siteCode}</td>
@@ -4362,6 +4412,7 @@ function renderNetVlansTable() {
             <td class="p-3 font-mono text-emerald-300">${gatewayDisplay}</td>
             <td class="p-3 text-slate-200">${v.purpose || '-'}</td>
             <td class="p-3 text-right">
+              <button onclick="openNetVlanModal(${realIdx})" class="text-cyan-400 hover:text-cyan-300 mr-2 cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
               <button onclick="deleteSiteVlan(${realIdx})" class="text-red-400 hover:text-red-300 cursor-pointer" title="Delete"><i class="fas fa-trash"></i></button>
             </td>
           </tr>
@@ -4369,25 +4420,64 @@ function renderNetVlansTable() {
       }).join('');
     }
 
-    function addSiteVlanRow() {
-      const curSite = document.getElementById('netSiteFilter')?.value;
-      const siteCode = (curSite && curSite !== 'ALL') ? curSite : prompt('Enter Site Code (e.g. BFL, PPF, DTF, CKM, RFL):', 'BFL');
-      if (!siteCode) return;
-      const vlanId = prompt('Enter VLAN ID (e.g. VLAN 14):', 'VLAN 1');
-      if (!vlanId) return;
-      const gateway = prompt('Enter Gateway IP (e.g. 172.21.14.254):', '');
-      const defaultSubnet = gateway ? calculateSubnet(gateway.trim()) : '';
-      const subnet = prompt('Enter Subnet (e.g. 172.21.14.0/24):', defaultSubnet);
-      const purpose = prompt('Enter Purpose (e.g. Server Network / CCTV / Voice):', '');
-      networkVlans.push({
-        siteCode: siteCode.trim().toUpperCase(),
-        vlanId: vlanId.trim(),
-        subnet: (subnet || '').trim(),
-        gateway: (gateway || '').trim(),
-        purpose: (purpose || '').trim()
-      });
+    function openNetVlanModal(editIdx = -1) {
+      const modal = document.getElementById('netVlanModal');
+      if (!modal) return;
+      document.getElementById('netVlanEditIdx').value = String(editIdx);
+
+      if (editIdx >= 0 && networkVlans[editIdx]) {
+        const v = networkVlans[editIdx];
+        document.getElementById('netVlanModalTitle').innerText = `Edit VLAN: ${v.siteCode} - ${v.vlanId}`;
+        document.getElementById('nvSiteCode').value = v.siteCode || '';
+        document.getElementById('nvVlanId').value = v.vlanId || '';
+        document.getElementById('nvSubnet').value = v.subnet || '';
+        document.getElementById('nvGateway').value = v.gateway || '';
+        document.getElementById('nvPurpose').value = v.purpose || '';
+      } else {
+        const curSite = document.getElementById('netSiteFilter')?.value;
+        document.getElementById('netVlanModalTitle').innerText = 'Add New VLAN / Subnet';
+        document.getElementById('nvSiteCode').value = (curSite && curSite !== 'ALL') ? curSite : 'BFL';
+        document.getElementById('nvVlanId').value = '';
+        document.getElementById('nvSubnet').value = '';
+        document.getElementById('nvGateway').value = '';
+        document.getElementById('nvPurpose').value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeNetVlanModal() {
+      const modal = document.getElementById('netVlanModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveNetVlanRecord() {
+      const editIdx = parseInt(document.getElementById('netVlanEditIdx').value, 10);
+      const siteCode = document.getElementById('nvSiteCode').value.trim().toUpperCase();
+      const vlanId = document.getElementById('nvVlanId').value.trim();
+      const subnet = document.getElementById('nvSubnet').value.trim();
+      const gateway = document.getElementById('nvGateway').value.trim();
+      const purpose = document.getElementById('nvPurpose').value.trim();
+
+      if (!siteCode || !vlanId) {
+        return notifyUser('Site Code and VLAN ID are required', true);
+      }
+
+      const item = { siteCode, vlanId, subnet, gateway, purpose };
+      if (editIdx >= 0 && networkVlans[editIdx]) {
+        networkVlans[editIdx] = item;
+        notifyUser(`Updated ${siteCode} ${vlanId}`);
+      } else {
+        networkVlans.push(item);
+        notifyUser(`Added ${siteCode} ${vlanId}`);
+      }
+
       saveNetworkState();
+      closeNetVlanModal();
       renderNetVlansTable();
+    }
+
+    function addSiteVlanRow() {
+      openNetVlanModal(-1);
     }
 
     function deleteSiteVlan(idx) {
